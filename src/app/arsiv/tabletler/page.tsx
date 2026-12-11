@@ -181,7 +181,7 @@ export default function Tabletler() {
         </Link>
       </div>
 
-      <div className="relative z-10 w-full max-w-3xl flex flex-col h-full gap-4 md:gap-6 pt-10 md:pt-14 pb-4">
+      <div className="relative z-10 w-full max-w-3xl lg:max-w-4xl flex flex-col h-full gap-4 md:gap-6 pt-10 md:pt-14 pb-4">
         
         {/* Başlık Alanı */}
         <div className="flex flex-col items-center gap-1 text-center shrink-0">
@@ -265,7 +265,7 @@ ${aktifKonu === konu ? `shadow-[0_0_15px_currentcolor] border-opacity-100 bg-opa
                 <div className="flex-1 h-px bg-white/10" />
               </div>
 
-              <div className="mx-auto grid w-full max-w-[19rem] grid-cols-4 gap-2">
+              <div className="mx-auto grid w-full max-w-[14rem] grid-cols-3 gap-2 lg:max-w-none lg:grid-cols-6 lg:gap-3">
                 {filtrelenmis.map(tablet => (
                   <button
                     key={tablet.id}
