@@ -36,7 +36,7 @@ const bolumler = [
 export default function Arsiv() {
   return (
     <main
-      className="h-screen w-full flex flex-col items-center justify-center p-4 md:p-8 overflow-hidden relative"
+      className="min-h-dvh w-full flex flex-col items-center justify-center p-4 pt-14 md:p-8 md:pt-16 [@media(min-width:600px)_and_(max-height:480px)]:pt-12 relative"
       style={{
         backgroundImage: "url('/theia-bg.jpg')",
         backgroundSize: 'cover',
@@ -53,7 +53,7 @@ export default function Arsiv() {
         ← Portal
       </Link>
 
-      <div className="relative z-10 w-full max-w-3xl flex flex-col items-center gap-6 md:gap-8">
+      <div className="relative z-10 w-full max-w-3xl flex flex-col items-center gap-6 md:gap-8 [@media(min-width:600px)_and_(max-height:480px)]:gap-3">
         
         {/* Başlık Alanı - Daha Kompakt */}
         <div className="flex flex-col items-center gap-1 md:gap-2 text-center">
@@ -63,7 +63,7 @@ export default function Arsiv() {
         </div>
 
         {/* 2 Sütunlu Dengeli Grid - Mobilde ve Masaüstünde Sığan Düzen */}
-        <div className="grid grid-cols-2 gap-3 md:gap-4 w-full">
+        <div className="grid grid-cols-2 gap-3 md:gap-4 w-full [@media(min-width:600px)_and_(max-height:480px)]:grid-cols-3">
           {bolumler.map((b) => {
             const isKozmo = b.href === '/kozmogenez';
             return (
@@ -72,7 +72,7 @@ export default function Arsiv() {
                 href={b.href}
                 className={`group border p-3 md:p-5 flex flex-col justify-center items-center text-center gap-1.5 md:gap-2 rounded-md transition-all relative overflow-hidden ${
                   isKozmo 
-                  ? 'col-span-2 border-fuchsia-500/30 bg-fuchsia-500/5 shadow-[0_0_15px_rgba(168,85,247,0.08)] hover:border-fuchsia-500/60 hover:bg-fuchsia-500/10' 
+                  ? 'col-span-2 [@media(min-width:600px)_and_(max-height:480px)]:col-span-1 border-fuchsia-500/30 bg-fuchsia-500/5 shadow-[0_0_15px_rgba(168,85,247,0.08)] hover:border-fuchsia-500/60 hover:bg-fuchsia-500/10'
                   : 'border-white/5 bg-black/50 hover:border-white/20 hover:bg-black/70'
                 }`}
               >
