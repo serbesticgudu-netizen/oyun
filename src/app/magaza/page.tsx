@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import Link from 'next/link'
 import ReactMarkdown from 'react-markdown'
@@ -48,6 +48,8 @@ export default function Magaza() {
   const [filtre, setFiltre] = useState<string | null>(null)
   const [yukleniyor, setYukleniyor] = useState(true)
   const [gonderiyor, setGonderiyor] = useState(false)
+  const [siparisHatasi, setSiparisHatasi] = useState('')
+  const siparisBekliyor = useRef(false)
   const [form, setForm] = useState({ ad_soyad: '', email: '', telefon: '', adres: '', notlar: '' })
 
   useEffect(() => {
@@ -78,28 +80,40 @@ export default function Magaza() {
   const fizikselVarMi = sepet.some(s => s.urun.tip === 'fiziksel')
 
   async function siparisGonder() {
-    if (!form.ad_soyad || !form.email) return
+    if (siparisBekliyor.current || !sepet.length || !form.ad_soyad.trim() || !form.email.trim()) return
+    siparisBekliyor.current = true
     setGonderiyor(true)
-    const supabase = createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    setSiparisHatasi('')
 
-    await Promise.all(sepet.map(s =>
-      supabase.from('siparisler').insert({
+    try {
+      const supabase = createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      const { error, status } = await supabase.from('siparisler').insert(sepet.map(({ urun, miktar }) => ({
         kullanici_id: user?.id ?? null,
-        urun_id: s.urun.id,
-        urun_isim: s.urun.isim,
-        fiyat: s.urun.fiyat,
-        miktar: s.miktar,
-        ad_soyad: form.ad_soyad,
-        email: form.email,
+        urun_id: urun.id,
+        urun_isim: urun.isim,
+        fiyat: urun.fiyat,
+        miktar,
+        ad_soyad: form.ad_soyad.trim(),
+        email: form.email.trim(),
         telefon: form.telefon,
         adres: fizikselVarMi ? form.adres : null,
         notlar: form.notlar,
-      })
-    ))
+      })))
 
-    setGonderiyor(false)
-    setAdim('tamam')
+      if (error) {
+        setSiparisHatasi(status >= 400 && status < 500
+          ? 'Sipariş kaydedilemedi. Bilgilerini kontrol edip tekrar dene.'
+          : 'Siparişin durumu doğrulanamadı. Tekrar göndermeden önce Kabile ile iletişime geç.')
+        return
+      }
+      setAdim('tamam')
+    } catch {
+      setSiparisHatasi('Siparişin durumu doğrulanamadı. Tekrar göndermeden önce Kabile ile iletişime geç.')
+    } finally {
+      siparisBekliyor.current = false
+      setGonderiyor(false)
+    }
   }
 
   const filtrelenmis = filtre ? urunler.filter(u => u.tip === filtre) : urunler
@@ -263,7 +277,7 @@ export default function Magaza() {
                   <button onClick={() => setAdim('magaza')} className="border border-white/10 text-white/30 px-6 py-3 text-xs tracking-widest uppercase hover:border-white/30 transition-all">
                     ← Alışverişe Dön
                   </button>
-                  <button onClick={() => setAdim('form')} className="flex-1 border border-fuchsia-400/40 text-fuchsia-300/80 px-6 py-3 text-xs tracking-widest uppercase hover:border-fuchsia-400/70 hover:bg-fuchsia-950/20 transition-all">
+                  <button onClick={() => { setSiparisHatasi(''); setAdim('form') }} className="flex-1 border border-fuchsia-400/40 text-fuchsia-300/80 px-6 py-3 text-xs tracking-widest uppercase hover:border-fuchsia-400/70 hover:bg-fuchsia-950/20 transition-all">
                     Siparişi Tamamla →
                   </button>
                 </div>
@@ -337,11 +351,12 @@ export default function Magaza() {
               <p className="text-white/15 text-xs mt-1">Ödeme bilgileri Theia Kabilesi tarafından ayrıca iletilecektir.</p>
             </div>
 
+            {siparisHatasi && <p role="alert" className="text-rose-300 text-sm">{siparisHatasi}</p>}
             <div className="flex gap-4">
-              <button onClick={() => setAdim('sepet')} className="border border-white/10 text-white/30 px-6 py-3 text-xs tracking-widest uppercase hover:border-white/30 transition-all">
+              <button onClick={() => setAdim('sepet')} disabled={gonderiyor} className="border border-white/10 text-white/30 px-6 py-3 text-xs tracking-widest uppercase hover:border-white/30 transition-all">
                 ← Geri
               </button>
-              <button onClick={siparisGonder} disabled={gonderiyor || !form.ad_soyad || !form.email}
+              <button onClick={siparisGonder} disabled={gonderiyor || !sepet.length || !form.ad_soyad.trim() || !form.email.trim()}
                 className="flex-1 border border-fuchsia-400/40 text-fuchsia-300/80 px-6 py-3 text-xs tracking-widest uppercase hover:border-fuchsia-400/70 hover:bg-fuchsia-950/20 transition-all disabled:opacity-30">
                 {gonderiyor ? '...' : 'Siparişi Gönder ◈'}
               </button>
