@@ -60,6 +60,14 @@ const rolEtiket: Record<string, string> = {
   ziyaretci: 'Ziyaretçi',
 }
 
+function gecmisBirlesimi<T extends { id: string; created_at: string }>(gecmis: T[], guncel: T[]) {
+  const mesajlar = new Map(gecmis.map(m => [m.id, m]))
+  for (const mesaj of guncel) mesajlar.set(mesaj.id, mesaj)
+  return [...mesajlar.values()]
+    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
+    .slice(-100)
+}
+
 export default function Chat() {
   const [kanallar, setKanallar] = useState<Kanal[]>([])
   const [aktifKanal, setAktifKanal] = useState<Kanal | null>(null)
@@ -82,11 +90,13 @@ export default function Chat() {
   const swipeStartY = useRef(0)
   const mesajSonuRef = useRef<HTMLDivElement>(null)
   const aktifKanalRef = useRef<Kanal | null>(null)
+  const privateHedefRef = useRef<Kullanici | null>(null)
   const kullaniciRef = useRef<Kullanici | null>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const supabase = createClient()
 
   useEffect(() => { aktifKanalRef.current = aktifKanal }, [aktifKanal])
+  useEffect(() => { privateHedefRef.current = privateHedef }, [privateHedef])
   useEffect(() => { kullaniciRef.current = kullanici }, [kullanici])
 
   useEffect(() => {
@@ -143,8 +153,8 @@ export default function Chat() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'private_mesajlar', filter: `alici_id=eq.${kullanici.id}` }, (payload) => {
         const yeni = payload.new as PrivateMesaj
         setOkunmamis(prev => prev + 1)
+        if (yeni.gonderen_id !== privateHedefRef.current?.id) return
         setPrivateMesajlar(prev => {
-          if (!prev.length) return prev
           return prev.find(m => m.id === yeni.id) ? prev : [...prev, yeni]
         })
       })
@@ -163,18 +173,28 @@ export default function Chat() {
 
   useEffect(() => {
     if (!aktifKanal) return
+    let gecerli = true
     supabase.from('chat_mesajlari').select('*').eq('kanal_id', aktifKanal.id)
-      .order('created_at', { ascending: true }).limit(100)
-      .then(({ data }) => setMesajlar(data ?? []))
-  }, [aktifKanal])
+      .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100)
+      .then(({ data }) => {
+        if (!gecerli || !data) return
+        setMesajlar(prev => gecmisBirlesimi(data as Mesaj[], prev.filter(m => m.kanal_id === aktifKanal.id)))
+      })
+    return () => { gecerli = false }
+  }, [aktifKanal, supabase])
 
   useEffect(() => {
     if (!privateHedef || !kullanici) return
+    let gecerli = true
     const fetchPrivate = async () => {
       const { data } = await supabase.from('private_mesajlar').select('*')
         .or(`and(gonderen_id.eq.${kullanici.id},alici_id.eq.${privateHedef.id}),and(gonderen_id.eq.${privateHedef.id},alici_id.eq.${kullanici.id})`)
-        .order('created_at', { ascending: true }).limit(100)
-      setPrivateMesajlar(data ?? [])
+        .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100)
+      if (!gecerli || !data) return
+      setPrivateMesajlar(prev => gecmisBirlesimi(data as PrivateMesaj[], prev.filter(m =>
+        (m.gonderen_id === privateHedef.id && m.alici_id === kullanici.id) ||
+        (m.alici_id === privateHedef.id && m.gonderen_id === kullanici.id)
+      )))
 
       // Okundu + görüldü işaretle
       await supabase.from('private_mesajlar')
@@ -183,7 +203,8 @@ export default function Chat() {
       setOkunmamis(prev => Math.max(0, prev - 1))
     }
     fetchPrivate()
-  }, [privateHedef, kullanici])
+    return () => { gecerli = false }
+  }, [privateHedef, kullanici, supabase])
 
   useEffect(() => {
     mesajSonuRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -212,7 +233,9 @@ export default function Chat() {
       icerik,
     }).select().single()
 
-    if (data && !mesajlar.find(m => m.id === data.id)) setMesajlar(prev => [...prev, data as Mesaj])
+    if (data && aktifKanalRef.current?.id === data.kanal_id) {
+      setMesajlar(prev => prev.some(m => m.id === data.id) ? prev : [...prev, data as Mesaj])
+    }
     if (error) setYeniMesaj(icerik)
     setGonderiyor(false)
   }
@@ -234,7 +257,9 @@ export default function Chat() {
       icerik,
     }).select().single()
 
-    if (data && !privateMesajlar.find(m => m.id === data.id)) setPrivateMesajlar(prev => [...prev, data as PrivateMesaj])
+    if (data && privateHedefRef.current?.id === data.alici_id) {
+      setPrivateMesajlar(prev => prev.some(m => m.id === data.id) ? prev : [...prev, data as PrivateMesaj])
+    }
     if (error) setOzelMesaj(icerik)
     setGonderiyor(false)
   }
@@ -265,6 +290,7 @@ export default function Chat() {
   }
 
   function kanalSec(kanal: Kanal) {
+    if (aktifKanal?.id !== kanal.id) setMesajlar([])
     setAktifKanal(kanal); setMod('kanal'); setPrivateHedef(null)
     setKanalBildirim(prev => ({ ...prev, [kanal.id]: 0 }))
     setSidebarAcik(false); setAlinti(null)
@@ -377,7 +403,7 @@ export default function Chat() {
             </div>
             {kullanicilar.map(k => (
               <button key={k.id}
-                onClick={() => { setPrivateHedef(k); setMod('private'); setAktifKanal(null); setSidebarAcik(false); setAlinti(null) }}
+                onClick={() => { if (privateHedef?.id !== k.id) setPrivateMesajlar([]); setPrivateHedef(k); setMod('private'); setAktifKanal(null); setSidebarAcik(false); setAlinti(null) }}
                 className="flex items-center gap-3 px-3 py-2 text-left transition-all rounded"
                 style={{ background: privateHedef?.id === k.id ? 'rgba(34,211,238,0.1)' : 'transparent', borderLeft: privateHedef?.id === k.id ? '2px solid rgba(34,211,238,0.5)' : '2px solid transparent' }}>
                 <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0"
