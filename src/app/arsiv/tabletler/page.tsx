@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import Link from 'next/link'
 import ReactMarkdown from 'react-markdown'
@@ -13,15 +13,6 @@ const konuRenkleri: Record<string, string> = {
   'Oyun Yasaları': 'text-rose-400 border-rose-400/30 hover:border-rose-400 hover:bg-rose-400/10',
   'Theia Tarihi': 'text-indigo-400 border-indigo-400/30 hover:border-indigo-400 hover:bg-indigo-400/10',
   'Gaia Tarihi': 'text-emerald-400 border-emerald-400/30 hover:border-emerald-400 hover:bg-emerald-400/10',
-}
-
-const konuGlow: Record<string, string> = {
-  'Kozmoloji': 'shadow-violet-500/50',
-  'Geçitler': 'shadow-cyan-500/50',
-  'Kabileler': 'shadow-amber-500/50',
-  'Oyun Yasaları': 'shadow-rose-500/50',
-  'Theia Tarihi': 'shadow-indigo-500/50',
-  'Gaia Tarihi': 'shadow-emerald-500/50',
 }
 
 const MarkdownComponents = {
@@ -61,6 +52,8 @@ export default function Tabletler() {
   const [userId, setUserId] = useState<string | null>(null)
   const [profil, setProfil] = useState<Profil | null>(null)
   const [editingTablet, setEditingTablet] = useState<Partial<Tablet> | null>(null)
+  const [okunanTablet, setOkunanTablet] = useState<Tablet | null>(null)
+  const okumaPenceresi = useRef<HTMLDialogElement>(null)
   const [isSaving, setIsSaving] = useState(false)
 
   useEffect(() => {
@@ -84,6 +77,11 @@ export default function Tabletler() {
     }
     yukle()
   }, [])
+
+  useEffect(() => {
+    const pencere = okumaPenceresi.current
+    if (okunanTablet && pencere && !pencere.open) pencere.showModal()
+  }, [okunanTablet])
 
   async function konuSec(konu: string) {
     const yeniKonu = aktifKonu === konu ? null : konu
@@ -154,7 +152,7 @@ export default function Tabletler() {
 
   return (
     <main
-      className="h-screen w-full flex flex-col items-center justify-start p-4 md:p-8 overflow-hidden relative"
+      className="h-dvh w-full flex flex-col items-center justify-start p-4 md:p-8 overflow-hidden relative"
       style={{
         backgroundImage: "url('/theia-bg.jpg')",
         backgroundSize: 'cover',
@@ -198,13 +196,14 @@ export default function Tabletler() {
             <button
               key={konu}
               onClick={() => konuSec(konu)}
+              aria-pressed={aktifKonu === konu}
               className={`
                 border py-2.5 md:py-3.5 text-[9px] md:text-xs tracking-widest transition-all duration-300 cursor-pointer text-center truncate
                 ${konuRenkleri[konu]}
 ${aktifKonu === konu ? `shadow-[0_0_15px_currentcolor] border-opacity-100 bg-opacity-20 scale-[1.02]` : 'opacity-50 hover:opacity-100 hover:scale-[1.02]'}
               `}
             >
-              {konu.split(' ')[0]} {/* Mobilde taşmasın diye ilk kelimeler */}
+              {konu}
             </button>
           ))}
         </div>
@@ -241,7 +240,7 @@ ${aktifKonu === konu ? `shadow-[0_0_15px_currentcolor] border-opacity-100 bg-opa
         )}
 
         {/* İÇERİK BÖLÜMÜ - SCROLLABLE (Kendi içinde kaydırılabilir) */}
-        <div className="flex-1 overflow-y-auto no-scrollbar w-full min-h-0 flex flex-col gap-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain w-full min-h-0 flex flex-col gap-4">
           
           {yukleniyor && (
             <p className="text-white/20 text-center tracking-widest uppercase text-xs py-8">
@@ -266,46 +265,70 @@ ${aktifKonu === konu ? `shadow-[0_0_15px_currentcolor] border-opacity-100 bg-opa
                 <div className="flex-1 h-px bg-white/10" />
               </div>
 
-              {/* Tablet Listesi */}
-              {filtrelenmis.map(tablet => (
-                <div
-                  key={tablet.id}
-                  className="border border-white/5 bg-black/45 p-5 md:p-6 flex flex-col gap-3 transition-all duration-300 hover:border-white/15"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-white text-base tracking-wider truncate">{tablet.baslik}</h3>
-                      <span className="text-white/20 text-[10px] tracking-widest uppercase">
-                        {tablet.donem}
-                      </span>
-                    </div>
-                    {profil?.is_admin && !editingTablet && (
-                      <button onClick={(e) => { e.stopPropagation(); handleEdit(tablet); }} 
-                        className="text-cyan-400/50 hover:text-cyan-400 text-[10px] uppercase tracking-widest border border-cyan-400/10 px-2 py-0.5 transition-all">
-                        Düzenle
-                      </button>
-                    )}
-                  </div>
-                  <div className="w-full h-px bg-white/5" />
-                  <p className="text-white/50 text-xs md:text-sm leading-relaxed tracking-wide">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]} components={MarkdownComponents}>
-                    {tablet.icerik}
-                    </ReactMarkdown>
-                  </p>
-                </div>
-              ))}
+              <div className="mx-auto grid w-full max-w-[19rem] grid-cols-4 gap-2">
+                {filtrelenmis.map(tablet => (
+                  <button
+                    key={tablet.id}
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => setOkunanTablet(tablet)}
+                    className={`aspect-square min-w-0 rounded-lg border bg-black/50 p-1.5 text-xs font-medium leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-3px] ${konuRenkleri[aktifKonu]}`}
+                  >
+                    <span className="line-clamp-3 [overflow-wrap:anywhere]">{tablet.baslik}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>
 
       </div>
 
-      {/* Kaydırma Çubuğunu Gizleyen Global CSS */}
-{/* Kaydırma Çubuğunu Gizleyen Güvenli CSS */}
-      <style dangerouslySetInnerHTML={{ __html: `
-        .no-scrollbar::-webkit-scrollbar { display: none !important; }
-        .no-scrollbar { -ms-overflow-style: none !important; scrollbar-width: none !important; }
-      `}} />
+      <dialog
+        ref={okumaPenceresi}
+        aria-labelledby="tablet-basligi"
+        onClose={() => setOkunanTablet(null)}
+        className="fixed inset-0 m-auto max-h-none w-[calc(100%-2rem)] max-w-xl overflow-hidden rounded-xl border border-amber-400/30 bg-zinc-950 text-white shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-sm"
+      >
+        {okunanTablet && (
+          <article className="flex max-h-[min(36rem,85dvh)] flex-col">
+            <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 p-4 sm:p-5">
+              <div className="min-w-0">
+                <h2 id="tablet-basligi" className="break-words text-lg font-medium text-amber-200">{okunanTablet.baslik}</h2>
+                {okunanTablet.donem && okunanTablet.donem !== 'Belirsiz' && (
+                  <p className="mt-1 text-xs text-white/65">{okunanTablet.donem}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => okumaPenceresi.current?.close()}
+                className="shrink-0 rounded border border-white/20 px-3 py-2 text-xs hover:bg-white/10"
+              >
+                Kapat
+              </button>
+            </header>
+            <div tabIndex={0} aria-label="Tablet içeriği" className="min-h-0 overflow-auto overscroll-contain break-words p-4 text-white/85 sm:p-5">
+              <ReactMarkdown remarkPlugins={[remarkGfm]} components={MarkdownComponents}>
+                {okunanTablet.icerik}
+              </ReactMarkdown>
+            </div>
+            {profil?.is_admin && (
+              <div className="shrink-0 border-t border-white/10 px-4 py-3 sm:px-5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    okumaPenceresi.current?.close()
+                    handleEdit(okunanTablet)
+                  }}
+                  className="rounded border border-cyan-400/30 px-3 py-2 text-xs text-cyan-300 hover:bg-cyan-400/10"
+                >
+                  Düzenle
+                </button>
+              </div>
+            )}
+          </article>
+        )}
+      </dialog>
     </main>
   )
 }
