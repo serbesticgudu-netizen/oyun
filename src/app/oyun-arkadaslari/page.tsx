@@ -25,12 +25,7 @@ type Karakter = {
   gucler: string
   zayifliklar: string
   motivasyon: string
-  olusturma_yontemi: string
-  test_cevaplari: Record<number, string>
   durum: string
-  iletisim_tercihi: string
-  telefon: string
-  created_at: string
   gorsel_url: string | null
 }
 
@@ -81,7 +76,7 @@ export default function OyunArkadaslari() {
         return
       }
 
-      const { data: tumKarakterler } = await supabase.from('karakterler').select('*').order('karakter_adi')
+      const { data: tumKarakterler } = await supabase.from('karakterler').select('id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, durum, gorsel_url').order('karakter_adi')
       const { data: tumProfiller } = await supabase.from('profiles').select('*')
 
       setKarakterler(tumKarakterler ?? [])

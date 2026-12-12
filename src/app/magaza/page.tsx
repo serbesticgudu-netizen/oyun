@@ -102,6 +102,10 @@ export default function Magaza() {
       })))
 
       if (error) {
+        if (error.code === 'PT409' && error.message === 'THEIA_PRICE_CHANGED') {
+          setSiparisHatasi('Ürün fiyatı değişti. Güncel fiyatı görmek için sayfayı yenile ve sepetini yeniden oluştur.')
+          return
+        }
         setSiparisHatasi(status >= 400 && status < 500
           ? 'Sipariş kaydedilemedi. Bilgilerini kontrol edip tekrar dene.'
           : 'Siparişin durumu doğrulanamadı. Tekrar göndermeden önce Kabile ile iletişime geç.')

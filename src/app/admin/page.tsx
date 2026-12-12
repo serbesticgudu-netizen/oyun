@@ -12,6 +12,8 @@ type Kullanici = {
   created_at: string
 }
 
+const karakterSutunlari = 'id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, olusturma_yontemi, test_cevaplari, durum, iletisim_tercihi, created_at, gorsel_url'
+
 type Karakter = {
   id: string
   kullanici_id: string
@@ -26,7 +28,6 @@ type Karakter = {
   test_cevaplari: Record<number, string>
   durum: string
   iletisim_tercihi: string
-  telefon: string
   created_at: string
   gorsel_url: string | null
 }
@@ -141,7 +142,7 @@ export default function Admin() {
 
       const [k, kar, gor, gk, duy, mag, sip] = await Promise.all([
         supabase.from('profiles').select('*').order('created_at', { ascending: false }),
-        supabase.from('karakterler').select('*').order('created_at', { ascending: false }),
+        supabase.from('karakterler').select(karakterSutunlari).order('created_at', { ascending: false }),
         supabase.from('gecit_noktalari').select('*').order('created_at', { ascending: false }),
         supabase.from('gorev_kabulleri').select('*'),
         supabase.from('duyurular').select('*').order('yayin_tarihi', { ascending: false }),
@@ -163,8 +164,12 @@ export default function Admin() {
 
   async function rolGuncelle(id: string, yeniRol: string) {
     const supabase = createClient()
-    await supabase.from('profiles').update({ rol: yeniRol }).eq('id', id)
-    setKullanicilar(prev => prev.map(k => k.id === id ? { ...k, rol: yeniRol } : k))
+    const { data, error } = await supabase.from('profiles').update({ rol: yeniRol }).eq('id', id).select('id, rol').single()
+    if (error || !data) {
+      alert('Kullanıcı rolü güncellenemedi.')
+      return
+    }
+    setKullanicilar(prev => prev.map(k => k.id === id ? { ...k, rol: data.rol } : k))
   }
 
   async function durumGuncelle(id: string, yeniDurum: string) {
@@ -178,7 +183,7 @@ export default function Admin() {
     if (!seciliKarakter) return
     setIsSavingGorsel(true)
     const supabase = createClient()
-    const { data, error } = await supabase.from('karakterler').update({ gorsel_url: editedGorselUrl }).eq('id', seciliKarakter.id).select().single()
+    const { data, error } = await supabase.from('karakterler').update({ gorsel_url: editedGorselUrl }).eq('id', seciliKarakter.id).select(karakterSutunlari).single()
     if (error) alert('Hata: ' + error.message)
     else if (data) {
       setKarakterler(prev => prev.map(k => k.id === data.id ? data as Karakter : k))
@@ -262,8 +267,12 @@ export default function Admin() {
 
   async function siparisDurumGuncelle(id: string, yeniDurum: string) {
     const supabase = createClient()
-    await supabase.from('siparisler').update({ durum: yeniDurum }).eq('id', id)
-    setSiparisler(prev => prev.map(s => s.id === id ? { ...s, durum: yeniDurum } : s))
+    const { data, error } = await supabase.from('siparisler').update({ durum: yeniDurum }).eq('id', id).select('id, durum').single()
+    if (error || !data) {
+      alert('Sipariş durumu güncellenemedi.')
+      return
+    }
+    setSiparisler(prev => prev.map(s => s.id === id ? { ...s, durum: data.durum } : s))
   }
 
   const inputClass = 'bg-black/30 border border-white/20 p-2 text-white/80 text-xs w-full focus:outline-none focus:border-white/40'
