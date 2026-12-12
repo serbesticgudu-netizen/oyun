@@ -20,6 +20,7 @@ export default function Giris() {
         const { data: profile } = await supabase
           .from('profiles')
           .select('rol')
+          .eq('id', user.id)
           .single()
 
         if (profile?.rol === 'aday') {
@@ -49,12 +50,13 @@ else {
   setMesaj('Doğrulama e-postası gönderildi. Gelen kutunu kontrol et. Doğruladıktan sonra giriş yapabilirsin.')
 }
     } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password: sifre })
+      const { data: { user }, error } = await supabase.auth.signInWithPassword({ email, password: sifre })
       if (error) setMesaj(error.message)
-else {
+else if (user) {
   const { data: profile } = await supabase
     .from('profiles')
     .select('rol')
+    .eq('id', user.id)
     .single()
   
   if (profile?.rol === 'aday') router.push('/karakter')

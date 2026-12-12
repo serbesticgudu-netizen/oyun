@@ -8,13 +8,6 @@ import { portalProfilAdresi } from '@/lib/portal-profil'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-type Profil = {
-  id: string
-  email: string
-  rol: string
-  is_admin: boolean
-}
-
 type Karakter = {
   id: string
   kullanici_id: string
@@ -54,7 +47,6 @@ const MarkdownComponents = {
 
 export default function OyunArkadaslari() {
   const [karakterler, setKarakterler] = useState<Karakter[]>([])
-  const [profiller, setProfiller] = useState<Profil[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
   const [seciliKarakter, setSeciliKarakter] = useState<Karakter | null>(null)
   const [aramaMetni, setAramaMetni] = useState('')
@@ -70,17 +62,15 @@ export default function OyunArkadaslari() {
         return
       }
 
-      const { data: p } = await supabase.from('profiles').select('*').eq('id', user.id).single()
+      const { data: p } = await supabase.from('profiles').select('rol, is_admin').eq('id', user.id).single()
       if (!p || (p.rol !== 'kabileli' && !p.is_admin)) {
         router.push('/portal')
         return
       }
 
       const { data: tumKarakterler } = await supabase.from('karakterler').select('id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, durum, gorsel_url').order('karakter_adi')
-      const { data: tumProfiller } = await supabase.from('profiles').select('*')
 
       setKarakterler(tumKarakterler ?? [])
-      setProfiller(tumProfiller ?? [])
       setYukleniyor(false)
     }
     yukle()
@@ -93,8 +83,6 @@ export default function OyunArkadaslari() {
       </main>
     )
   }
-
-  const getSahip = (kullanici_id: string) => profiller.find(p => p.id === kullanici_id)
 
   const tumKokenler = [...new Set(karakterler.map(k => k.koken).filter(Boolean))]
 

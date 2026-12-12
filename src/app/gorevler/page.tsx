@@ -23,9 +23,6 @@ type GorevKatilimi = {
   gorev_id: string
   durum: string
   kullanici_id: string
-  profiles: {
-    email: string
-  } | null
 }
 
 type Profil = {
@@ -49,20 +46,10 @@ const MarkdownComponents = {
   h3: ({ ...props }) => <h3 className="text-sm md:text-base text-white mt-4 mb-1.5 tracking-widest uppercase" {...props} />,
 }
 
-function normalizeKatilim(katilim: any): GorevKatilimi {
-  return {
-    gorev_id: katilim.gorev_id,
-    durum: katilim.durum,
-    kullanici_id: katilim.kullanici_id,
-    profiles: Array.isArray(katilim.profiles)
-      ? katilim.profiles[0] ?? null
-      : katilim.profiles ?? null,
-  }
-}
-
 export default function Gorevler() {
   const [gorevler, setGorevler] = useState<Gorev[]>([])
   const [kabuller, setKabuller] = useState<Kabul[]>([])
+  const [karakterAdlari, setKarakterAdlari] = useState<Record<string, string>>({})
   const [tumKabuller, setTumKabuller] = useState<GorevKatilimi[]>([])
   const [acik, setAcik] = useState<string | null>(null)
   const [yukleniyor, setYukleniyor] = useState(true)
@@ -88,13 +75,19 @@ export default function Gorevler() {
 
       const { data: allK } = await supabase
         .from('gorev_kabulleri')
-        .select('gorev_id, durum, kullanici_id, profiles(email)')
+        .select('gorev_id, durum, kullanici_id')
 
-      const normalizedKabuller = (allK ?? []).map(normalizeKatilim)
-      const myKabuller = normalizedKabuller.filter(k => k.kullanici_id === user.id).map(k => ({ gorev_id: k.gorev_id, durum: k.durum }))
+      const katilimlar = allK ?? []
+      const tamamlayanIdleri = [...new Set(katilimlar.filter(k => k.durum === 'tamamlandi').map(k => k.kullanici_id))]
+      if (tamamlayanIdleri.length) {
+        const { data: karakterler } = await supabase.from('karakterler')
+          .select('kullanici_id, karakter_adi').in('kullanici_id', tamamlayanIdleri)
+        setKarakterAdlari(Object.fromEntries((karakterler ?? []).map(k => [k.kullanici_id, k.karakter_adi])))
+      }
+      const myKabuller = katilimlar.filter(k => k.kullanici_id === user.id).map(k => ({ gorev_id: k.gorev_id, durum: k.durum }))
 
       setGorevler(g ?? [])
-      setTumKabuller(normalizedKabuller)
+      setTumKabuller(katilimlar)
       setKabuller(myKabuller)
       setYukleniyor(false)
     }
@@ -111,7 +104,7 @@ export default function Gorevler() {
       kullanici_id: user.id,
       gorev_id: gorevId,
       durum: 'aktif'
-    }).select('*, profiles(email)').single()
+    }).select('gorev_id, durum, kullanici_id').single()
 
     if (error) {
       alert('Görev kabul edilirken bir hata oluştu: ' + error.message)
@@ -133,8 +126,7 @@ export default function Gorevler() {
         return [...prev, { gorev_id: gorevId, durum: 'aktif' }]
       })
 
-      const normalizedYeniKabul = normalizeKatilim(yeniKabul)
-      setTumKabuller(prev => [...prev.filter(k => !(k.kullanici_id === user.id && k.gorev_id === gorevId)), normalizedYeniKabul])
+      setTumKabuller(prev => [...prev.filter(k => !(k.kullanici_id === user.id && k.gorev_id === gorevId)), yeniKabul])
     }
     setIslem(null)
   }
@@ -447,7 +439,7 @@ export default function Gorevler() {
                     <div className="h-px bg-emerald-500/20" />
                     <div className="flex flex-col gap-1">
                       <p className="text-white/30 text-xs tracking-widest uppercase">Tamamlayanlar</p>
-                      <p className="text-white/50 text-sm">{tamamlayanlar.map(k => k.profiles?.email || 'Bilinmeyen').join(', ')}</p>
+                      <p className="text-white/50 text-sm">{tamamlayanlar.map(k => karakterAdlari[k.kullanici_id] || 'Bilinmeyen').join(', ')}</p>
                     </div>
                   </div>
                 )

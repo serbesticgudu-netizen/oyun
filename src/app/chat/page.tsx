@@ -44,6 +44,8 @@ type Kullanici = {
   karakter_adi?: string
 }
 
+type SohbetHedefi = { id: string; karakter_adi: string }
+
 type KanalBildirim = { [kanalId: string]: number }
 
 const rolRenk: Record<string, string> = {
@@ -51,13 +53,6 @@ const rolRenk: Record<string, string> = {
   oyun_arkadasi: '#22d3ee',
   aday: '#f59e0b',
   ziyaretci: '#6b7280',
-}
-
-const rolEtiket: Record<string, string> = {
-  kabileli: '✦ Kabileli',
-  oyun_arkadasi: 'Oyun Arkadaşı',
-  aday: 'Aday',
-  ziyaretci: 'Ziyaretçi',
 }
 
 function gecmisBirlesimi<T extends { id: string; created_at: string }>(gecmis: T[], guncel: T[]) {
@@ -75,10 +70,10 @@ export default function Chat() {
   const [yeniMesaj, setYeniMesaj] = useState('')
   const [kullanici, setKullanici] = useState<Kullanici | null>(null)
   const [mod, setMod] = useState<'kanal' | 'private'>('kanal')
-  const [privateHedef, setPrivateHedef] = useState<Kullanici | null>(null)
+  const [privateHedef, setPrivateHedef] = useState<SohbetHedefi | null>(null)
   const [privateMesajlar, setPrivateMesajlar] = useState<PrivateMesaj[]>([])
   const [ozelMesaj, setOzelMesaj] = useState('')
-  const [kullanicilar, setKullanicilar] = useState<Kullanici[]>([])
+  const [kullanicilar, setKullanicilar] = useState<SohbetHedefi[]>([])
   const [okunmamis, setOkunmamis] = useState(0)
   const [kanalBildirim, setKanalBildirim] = useState<KanalBildirim>({})
   const [gonderiyor, setGonderiyor] = useState(false)
@@ -90,7 +85,7 @@ export default function Chat() {
   const swipeStartY = useRef(0)
   const mesajSonuRef = useRef<HTMLDivElement>(null)
   const aktifKanalRef = useRef<Kanal | null>(null)
-  const privateHedefRef = useRef<Kullanici | null>(null)
+  const privateHedefRef = useRef<SohbetHedefi | null>(null)
   const kullaniciRef = useRef<Kullanici | null>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const supabase = createClient()
@@ -123,12 +118,15 @@ export default function Chat() {
         .select('*', { count: 'exact', head: true }).eq('alici_id', user.id).eq('okundu', false)
       setOkunmamis(count ?? 0)
 
-      const { data: profillerData } = await supabase.from('profiles').select('id, email, rol').neq('id', user.id)
-      const { data: karakterlerData } = await supabase.from('karakterler').select('kullanici_id, karakter_adi')
-      setKullanicilar((profillerData ?? []).map(p => ({
-        ...p,
-        karakter_adi: karakterlerData?.find(c => c.kullanici_id === p.id)?.karakter_adi
-      })))
+      const { data: karakterlerData } = await supabase.from('karakterler')
+        .select('kullanici_id, karakter_adi').neq('kullanici_id', user.id).order('karakter_adi')
+      const hedefler = new Map<string, SohbetHedefi>()
+      for (const karakter of karakterlerData ?? []) {
+        if (karakter.kullanici_id && karakter.karakter_adi?.trim() && !hedefler.has(karakter.kullanici_id)) {
+          hedefler.set(karakter.kullanici_id, { id: karakter.kullanici_id, karakter_adi: karakter.karakter_adi })
+        }
+      }
+      setKullanicilar([...hedefler.values()])
     }
     yukle()
   }, [])
@@ -407,12 +405,11 @@ export default function Chat() {
                 className="flex items-center gap-3 px-3 py-2 text-left transition-all rounded"
                 style={{ background: privateHedef?.id === k.id ? 'rgba(34,211,238,0.1)' : 'transparent', borderLeft: privateHedef?.id === k.id ? '2px solid rgba(34,211,238,0.5)' : '2px solid transparent' }}>
                 <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0"
-                  style={{ background: `${rolRenk[k.rol]}20`, border: `1px solid ${rolRenk[k.rol]}40`, color: rolRenk[k.rol] }}>
-                  {(k.karakter_adi ?? k.email)[0].toUpperCase()}
+                  style={{ background: '#6b728020', border: '1px solid #6b728040', color: '#9ca3af' }}>
+                  {k.karakter_adi[0].toUpperCase()}
                 </div>
                 <div className="flex flex-col gap-0.5 min-w-0">
-                  <span className="text-white/60 text-xs truncate">{k.karakter_adi ?? k.email}</span>
-                  <span style={{ color: `${rolRenk[k.rol]}80`, fontSize: '10px' }}>{rolEtiket[k.rol]}</span>
+                  <span className="text-white/60 text-xs truncate">{k.karakter_adi}</span>
                 </div>
               </button>
             ))}
@@ -442,12 +439,11 @@ export default function Chat() {
             ) : privateHedef ? (
               <>
                 <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm shrink-0"
-                  style={{ background: `${rolRenk[privateHedef.rol]}20`, border: `1px solid ${rolRenk[privateHedef.rol]}40`, color: rolRenk[privateHedef.rol] }}>
-                  {(privateHedef.karakter_adi ?? privateHedef.email)[0].toUpperCase()}
+                  style={{ background: '#6b728020', border: '1px solid #6b728040', color: '#9ca3af' }}>
+                  {privateHedef.karakter_adi[0].toUpperCase()}
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-white text-sm tracking-widest truncate">{privateHedef.karakter_adi ?? privateHedef.email}</h2>
-                  <p className="text-xs truncate" style={{ color: `${rolRenk[privateHedef.rol]}80` }}>{rolEtiket[privateHedef.rol]}</p>
+                  <h2 className="text-white text-sm tracking-widest truncate">{privateHedef.karakter_adi}</h2>
                 </div>
               </>
             ) : (

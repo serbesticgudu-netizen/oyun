@@ -120,6 +120,9 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
 
   useEffect(() => {
     async function yukle() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { window.location.href = '/giris'; return }
+
       let hedefId: string
       if (profilAdi !== undefined) {
         if (profilId && !kullaniciIdDeseni.test(profilId)) {
@@ -152,13 +155,8 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
         }
         if (!hedef) { setYukleniyor(false); return }
         hedefId = hedef.kullanici_id
-        const { data: p } = await supabase.from('profiles').select('yildiz_tozu').eq('id', hedefId).maybeSingle()
-        if (!p) { setYukleniyor(false); return }
         setKarakter(hedef)
-        setProfil(p)
       } else {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) { window.location.href = '/giris'; return }
         hedefId = user.id
 
         const { data: p } = await supabase.from('profiles').select('rol, is_admin, yildiz_tozu').eq('id', hedefId).single()
@@ -254,7 +252,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
         motivasyon: editedKarakter.motivasyon,
       })
       .eq('id', karakter.id)
-      .select()
+      .select(profilKarakterAlanlari)
       .single()
 
     if (error) {
@@ -367,10 +365,12 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
         <span>Pazar</span>
       </Link>
 
-      <div className="flex items-center gap-1.5 px-3 py-1.5 border border-amber-500/20 text-amber-400 bg-amber-500/5 rounded text-xs">
-        <span className="animate-pulse">𐀏</span>
-        <span className="font-mono font-bold">{profil?.yildiz_tozu ?? 0}</span>
-      </div>
+      {!ziyaret && (
+        <div className="flex items-center gap-1.5 px-3 py-1.5 border border-amber-500/20 text-amber-400 bg-amber-500/5 rounded text-xs">
+          <span className="animate-pulse">𐀏</span>
+          <span className="font-mono font-bold">{profil?.yildiz_tozu ?? 0}</span>
+        </div>
+      )}
 
       {ziyaret ? <Link href="/portal" className="text-white/30 hover:text-white/70 text-xs tracking-widest uppercase transition-all ml-2 whitespace-nowrap">← Portalım</Link> : (
       <button onClick={cikisYap} className="text-white/30 hover:text-white/70 text-xs tracking-widest uppercase transition-all ml-2">
@@ -394,10 +394,12 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
             {ayFazi.sembol}
           </span>
         )}
-        <div className="flex items-center gap-1 px-1.5 py-0.5 border border-amber-500/20 text-amber-400 bg-amber-500/5 rounded font-mono font-bold text-[10px]">
-          <span>𐀏</span>
-          <span>{profil?.yildiz_tozu ?? 0}</span>
-        </div>
+        {!ziyaret && (
+          <div className="flex items-center gap-1 px-1.5 py-0.5 border border-amber-500/20 text-amber-400 bg-amber-500/5 rounded font-mono font-bold text-[10px]">
+            <span>𐀏</span>
+            <span>{profil?.yildiz_tozu ?? 0}</span>
+          </div>
+        )}
         <Link href="/arsiv" className="text-fuchsia-400 border border-fuchsia-400/20 px-1.5 py-0.5 rounded text-[9px] uppercase tracking-wider bg-black/40">
           Arşiv
         </Link>
