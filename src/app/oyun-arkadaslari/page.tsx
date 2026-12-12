@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { portalProfilAdresi } from '@/lib/portal-profil'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
@@ -211,7 +212,7 @@ export default function OyunArkadaslari() {
                   )}
                   {/* YENİ: DİNAMİK PROFİL GÖRÜNTÜLEME BUTONU */}
                   <Link 
-                    href={`/portal/${seciliKarakter.kullanici_id}`}
+                    href={portalProfilAdresi(seciliKarakter.kullanici_id, seciliKarakter.karakter_adi, karakterler)}
                     className="border border-fuchsia-500/40 text-fuchsia-300 px-4 py-2 text-[10px] tracking-widest uppercase hover:bg-fuchsia-500/10 text-center rounded transition-all shrink-0 bg-black"
                   >
                     🔮 Profili Görüntüle
