@@ -323,7 +323,7 @@ export default function KozmogenezModule() {
       if (playIntervalRef.current) clearInterval(playIntervalRef.current);
     }
     return () => { if (playIntervalRef.current) clearInterval(playIntervalRef.current); };
-  }, [isPlaying, playSpeed]);
+  }, [isPlaying, playSpeed, t]);
 
   const handleWheel = (e: React.WheelEvent) => {
     setIsPlaying(false); // Manuel müdahalede otomatik oynatmayı durdur

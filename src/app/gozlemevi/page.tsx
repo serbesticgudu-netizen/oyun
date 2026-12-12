@@ -5,7 +5,7 @@ import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { createClient } from '@/lib/supabase'
 import Link from 'next/link'
-import { ayFaziniHesapla, AyFazi } from '@/lib/ay'
+import { ayFaziniHesapla } from '@/lib/ay'
 import LunarGlobe from './LunarGlobe'
 import Constellations from './Constellations'
 import styles from './gozlemevi.module.css'
@@ -88,22 +88,12 @@ const burcLore: Record<string, { baslik: string; yildizlar: string; cisimler: st
 }
 
 export default function Gozlemevi() {
-  const [ayFazi, setAyFazi] = useState<AyFazi | null>(null)
   const [selectedYear, setSelectedYear] = useState(2026)
   const [selectedMonth, setSelectedMonth] = useState(7)
   const [selectedDay, setSelectedDay] = useState(29)
   const [selectedHour, setSelectedHour] = useState(12)
   const [isBC, setIsBC] = useState(false)
-  const [sunSign, setSunSign] = useState(() => getSunZodiacSign(7, 29).isim)
-
-  // Gerçekçi Yıldızıl Ay Konum Açısı (Zodyak Burcu için)
-  const [moonZodiacAngle, setMoonZodiacAngle] = useState(0)
-
-  // GÜNEŞ BURCU MOTORU (Tropikal - tarih bazlı)
-  useEffect(() => {
-    const gunesBurcu = getSunZodiacSign(selectedMonth, selectedDay)
-    setSunSign(gunesBurcu.isim)
-  }, [selectedMonth, selectedDay])
+  const sunSign = getSunZodiacSign(selectedMonth, selectedDay).isim
 
   // Seçilen Burcun Bilgi Kartı
   const [seciliBurcDetay, setSeciliBurcDetay] = useState<any | null>(null)
@@ -115,26 +105,11 @@ export default function Gozlemevi() {
 
   const supabase = createClient()
 
-  // GÖKBİLİMSEL HESAPLAMA MOTORU (Sidereal Cycle - 27.3 Gün)
-  useEffect(() => {
-    const yiliHesapla = isBC ? -selectedYear : selectedYear
-    const tarihObj = new Date(yiliHesapla, selectedMonth - 1, selectedDay, selectedHour)
-
-    // Ay fazını hesapla (Sinodik döngü - Görüntü için)
-    const fazData = ayFaziniHesapla(tarihObj)
-    setAyFazi(fazData)
-
-    // AY'IN GERÇEK ZODYAK KONUMU (Yıldızıl Döngü - 27.321661 Gün)
-    // 29 Temmuz 2026 Dolunay referans alınmıştır.
-    const refDate = new Date('2026-07-29T10:36:00Z')
-    const siderealCycle = 27.321661
-    const diffMs = tarihObj.getTime() - refDate.getTime()
-    const diffDays = diffMs / (1000 * 60 * 60 * 24)
-
-    // Yıldızıl döngüye göre Ay'ın Zodyak üzerindeki mutlak açısı (0-360)
-    const absAngle = (((diffDays % siderealCycle) + siderealCycle) % siderealCycle) / siderealCycle * 360
-    setMoonZodiacAngle(absAngle)
-  }, [selectedYear, selectedMonth, selectedDay, selectedHour, isBC])
+  const tarihObj = new Date(isBC ? -selectedYear : selectedYear, selectedMonth - 1, selectedDay, selectedHour)
+  const ayFazi = ayFaziniHesapla(tarihObj)
+  const siderealCycle = 27.321661
+  const diffDays = (tarihObj.getTime() - Date.parse('2026-07-29T10:36:00Z')) / 86400000
+  const moonZodiacAngle = (((diffDays % siderealCycle) + siderealCycle) % siderealCycle) / siderealCycle * 360
 
   useEffect(() => {
     async function yukle() {
@@ -147,7 +122,7 @@ export default function Gozlemevi() {
       setGunlukNotlari(notlar ?? [])
     }
     yukle()
-  }, [])
+  }, [supabase])
 
   async function notGonder() {
     if (!yeniNot.trim() || !profil || gonderiyor || !ayFazi) return

@@ -129,10 +129,6 @@ export default function Admin() {
   const router = useRouter()
 
   useEffect(() => {
-    if (seciliKarakter) setEditedGorselUrl(seciliKarakter.gorsel_url)
-  }, [seciliKarakter])
-
-  useEffect(() => {
     const supabase = createClient()
     async function yukle() {
       const { data: { user } } = await supabase.auth.getUser()
@@ -188,6 +184,7 @@ export default function Admin() {
     else if (data) {
       setKarakterler(prev => prev.map(k => k.id === data.id ? data as Karakter : k))
       setSeciliKarakter(data as Karakter)
+      setEditedGorselUrl(data.gorsel_url)
     }
     setIsSavingGorsel(false)
   }
@@ -343,7 +340,7 @@ export default function Admin() {
               {karakterler.map(k => {
                 const sahip = kullanicilar.find(u => u.id === k.kullanici_id)
                 return (
-                  <button key={k.id} onClick={() => setSeciliKarakter(k)}
+                  <button key={k.id} onClick={() => { setSeciliKarakter(k); setEditedGorselUrl(k.gorsel_url) }}
                     className={`border text-left px-4 md:px-6 py-4 flex items-center gap-4 transition-all ${seciliKarakter?.id === k.id ? 'border-white/40 bg-white/10' : 'border-white/10 bg-white/5 hover:border-white/20'}`}>
                     <div className="flex-1 min-w-0 flex flex-col gap-1">
                       <span className="text-white/70 text-sm truncate">{k.karakter_adi || 'İsimsiz'} <span className="text-white/20 text-xs">— {k.olusturma_yontemi === 'test' ? 'Test' : 'Form'}</span></span>

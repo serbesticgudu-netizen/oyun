@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useSyncExternalStore } from 'react'
 import { createClient } from '@/lib/supabase'
 import Link from 'next/link'
 import ReactMarkdown from 'react-markdown'
@@ -51,6 +51,15 @@ const MarkdownComponents = {
   h3: ({ ...props }) => <h3 className="text-sm md:text-base text-white mt-4 mb-1.5 tracking-widest uppercase" {...props} />,
 }
 
+function subscribeViewport(onChange: () => void) {
+  window.addEventListener('resize', onChange)
+  return () => window.removeEventListener('resize', onChange)
+}
+
+function isMobileViewport() {
+  return window.innerWidth < 768
+}
+
 export default function Duyurular() {
   const [duyurular, setDuyurular] = useState<Duyuru[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
@@ -60,18 +69,10 @@ export default function Duyurular() {
   const [isSaving, setIsSaving] = useState(false)
   const [seciliDuyuru, setSeciliDuyuru] = useState<Duyuru | null>(null)
   
-  const [mounted, setMounted] = useState(false)
-  const [isMobile, setIsMobile] = useState(false)
+  const isMobile = useSyncExternalStore(subscribeViewport, isMobileViewport, () => null)
   const [currentPage, setCurrentPage] = useState(1)
 
   useEffect(() => {
-    setMounted(true)
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 768)
-    }
-    handleResize()
-    window.addEventListener('resize', handleResize)
-    
     const supabase = createClient()
     async function yukle() {
       const { data: { user } } = await supabase.auth.getUser()
@@ -87,7 +88,6 @@ export default function Duyurular() {
     }
     yukle()
 
-    return () => window.removeEventListener('resize', handleResize)
   }, [])
 
   function handleEdit(e: React.MouseEvent, d: Duyuru) {
@@ -161,11 +161,12 @@ export default function Duyurular() {
     return filtrelenmis.slice(start, start + limit)
   }, [filtrelenmis, currentPage, limit])
 
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [filtre])
+  function filtreSec(tur: string | null) {
+    if (tur !== filtre) setCurrentPage(1)
+    setFiltre(tur)
+  }
 
-  if (!mounted) return null;
+  if (isMobile === null) return null;
 
   return (
     <main
@@ -210,7 +211,7 @@ export default function Duyurular() {
         {/* Tür filtreleri */}
         <div className="flex flex-wrap gap-1.5 justify-center shrink-0">
           <button
-            onClick={() => setFiltre(null)}
+            onClick={() => filtreSec(null)}
             className={`text-[9px] md:text-xs tracking-widest uppercase px-3 py-1.5 border transition-all ${!filtre ? 'border-white/50 text-white bg-white/10' : 'border-white/10 text-white/40 hover:border-white/30'}`}
           >
             Tümü
@@ -218,7 +219,7 @@ export default function Duyurular() {
           {Object.entries(turStilleri).map(([tur, stil]) => (
             <button
               key={tur}
-              onClick={() => setFiltre(tur)}
+              onClick={() => filtreSec(tur)}
               className={`text-[9px] md:text-xs tracking-widest px-3 py-1.5 border transition-all ${filtre === tur ? `${stil.renk} bg-white/5` : 'border-white/10 text-white/40 hover:border-white/30'}`}
             >
               {stil.ikon} {stil.etiket}

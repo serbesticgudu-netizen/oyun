@@ -225,7 +225,7 @@ export default function KisiselArsiv() {
       setYukleniyor(false)
     }
     yukle()
-  }, [])
+  }, [supabase])
 
   async function bagTalebiGonder() {
     if (!hedefKarakterAdi.trim() || !profil || bagGonderiliyor) return

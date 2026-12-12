@@ -129,7 +129,7 @@ export default function Chat() {
       setKullanicilar([...hedefler.values()])
     }
     yukle()
-  }, [])
+  }, [supabase])
 
   // Global realtime
   useEffect(() => {
@@ -167,7 +167,7 @@ export default function Chat() {
       supabase.removeChannel(globalKanal)
       supabase.removeChannel(privateKanal)
     }
-  }, [kullanici])
+  }, [kullanici, supabase])
 
   useEffect(() => {
     if (!aktifKanal) return
