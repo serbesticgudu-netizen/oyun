@@ -55,7 +55,7 @@ export default function Gorevler() {
   const [yukleniyor, setYukleniyor] = useState(true)
   const [islem, setIslem] = useState<string | null>(null)
   const [profil, setProfil] = useState<Profil | null>(null)
-  const [editingGorev, setEditingGorev] = useState<Partial<Gorev> | null>(null)
+  const [editingGorev, setEditingGorev] = useState<Partial<Gorev & { koordinat_lat: number; koordinat_lng: number }> | null>(null)
   const [isFormSaving, setIsFormSaving] = useState(false)
 
   useEffect(() => {
@@ -162,8 +162,8 @@ export default function Gorevler() {
       simge: editingGorev.simge,
       tip: 'gorev',
       // Harita noktası için zorunlu alanlar, görevler için şimdilik varsayılan olabilir
-      koordinat_lat: (editingGorev as any).koordinat_lat || 0,
-      koordinat_lng: (editingGorev as any).koordinat_lng || 0,
+      koordinat_lat: editingGorev.koordinat_lat || 0,
+      koordinat_lng: editingGorev.koordinat_lng || 0,
     }
 
     const { data, error } = editingGorev.id

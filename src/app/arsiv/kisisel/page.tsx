@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Stage } from '@react-three/drei'
 import Link from 'next/link'
-import ReactMarkdown from 'react-markdown'
+import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { useGLTF } from '@react-three/drei'
 
@@ -66,6 +66,18 @@ type EnvanterItem = {
   modelType?: 'mask' | 'ring' | 'scroll'
   model_url?: string | null // Veritabanındaki .glb dosya yolunu tutar
 }
+type EnvanterSatiri = {
+  id: string
+  takili_mi: boolean | null
+  magaza_urunleri: {
+    isim: string
+    esya_tipi: EnvanterItem['tip']
+    aciklama: string
+    gorsel_url: string | null
+    model_url: string | null
+  } | null
+}
+
 
 const tipStil: Record<string, { renk: string; ikon: string; etiket: string }> = {
   tablet:  { renk: '#a855f7', ikon: '𐀏', etiket: 'Tablet' },
@@ -83,7 +95,7 @@ const bagStilleri: Record<string, string> = {
   dusman: 'text-red-500 border-red-500/20',             
 }
 
-const MarkdownComponents = {
+const MarkdownComponents: Components = {
   p: ({ ...props }) => <p className="mb-3 last:mb-0 leading-relaxed text-xs md:text-sm" {...props} />,
   strong: ({ ...props }) => <strong className="text-white font-bold tracking-wide" {...props} />,
   em: ({ ...props }) => <em className="italic text-white/90" {...props} />,
@@ -173,6 +185,7 @@ export default function KisiselArsiv() {
         .from('karakter_envanteri')
         .select('id, takili_mi, urun_id, magaza_urunleri(id, isim, aciklama, esya_tipi, gorsel_url, model_url)')
         .eq('kullanici_id', user.id)
+        .overrideTypes<EnvanterSatiri[], { merge: false }>()
 
       if (envHata) {
         console.error("Envanter çekilirken hata oluştu:", JSON.stringify(envHata))
@@ -180,8 +193,7 @@ export default function KisiselArsiv() {
 
       if (envData) {
         const formatliEsyalar: EnvanterItem[] = envData
-          .filter((e: any) => e.magaza_urunleri !== null)
-          .map((e: any) => ({
+          .flatMap(e => e.magaza_urunleri ? [{
             id: e.id, 
             isim: e.magaza_urunleri.isim,
             tip: e.magaza_urunleri.esya_tipi, 
@@ -190,13 +202,13 @@ export default function KisiselArsiv() {
             is3D: !!e.magaza_urunleri.model_url, 
             modelType: e.magaza_urunleri.esya_tipi === 'maske' ? 'mask' : 'ring',
             model_url: e.magaza_urunleri.model_url // DÜZELTİLDİ: Eksik model_url bağlantısı eklendi!
-          }))
+          }] : [])
         
         setEnvanterEsyalari(formatliEsyalar)
 
-        const takiliMaskeObj = formatliEsyalar.find(item => item.tip === 'maske' && envData.find((e: any) => e.id === item.id)?.takili_mi)
-        const takiliDekorObj = formatliEsyalar.find(item => item.tip === 'dekor' && envData.find((e: any) => e.id === item.id)?.takili_mi)
-        const takiliAksesuarObj = formatliEsyalar.find(item => item.tip === 'aksesuar' && envData.find((e: any) => e.id === item.id)?.takili_mi)
+        const takiliMaskeObj = formatliEsyalar.find(item => item.tip === 'maske' && envData.find(e => e.id === item.id)?.takili_mi)
+        const takiliDekorObj = formatliEsyalar.find(item => item.tip === 'dekor' && envData.find(e => e.id === item.id)?.takili_mi)
+        const takiliAksesuarObj = formatliEsyalar.find(item => item.tip === 'aksesuar' && envData.find(e => e.id === item.id)?.takili_mi)
 
         if (takiliMaskeObj) setTakiliMaske(takiliMaskeObj)
         if (takiliDekorObj) setTakiliDekor(takiliDekorObj)
@@ -429,7 +441,7 @@ export default function KisiselArsiv() {
                             </div>
                             {isOpen && (
                               <div className="p-4 border-t border-white/5 bg-black/40 text-[11px] text-white/50 leading-relaxed max-h-40 overflow-y-auto no-scrollbar">
-                                <ReactMarkdown remarkPlugins={[remarkGfm]} components={MarkdownComponents as any}>
+                                <ReactMarkdown remarkPlugins={[remarkGfm]} components={MarkdownComponents}>
                                   {g.mitolojik_gecmis || 'Bu göreve dair antik bir kalıntı kaydı bulunmuyor.'}
                                 </ReactMarkdown>
                               </div>
@@ -461,7 +473,7 @@ export default function KisiselArsiv() {
                             </div>
                             {isOpen && (
                               <div className="p-4 border-t border-white/5 bg-black/40 text-[11px] text-white/50 leading-relaxed max-h-40 overflow-y-auto no-scrollbar">
-                                <ReactMarkdown remarkPlugins={[remarkGfm]} components={MarkdownComponents as any}>
+                                <ReactMarkdown remarkPlugins={[remarkGfm]} components={MarkdownComponents}>
                                   {g.mitolojik_gecmis || 'Bu göreve dair antik bir kalıntı kaydı bulunmuyor.'}
                                 </ReactMarkdown>
                               </div>
@@ -497,7 +509,7 @@ export default function KisiselArsiv() {
 
                       <select 
                         value={yeniBagTipi} 
-                        onChange={e => setYeniBagTipi(e.target.value as any)}
+                        onChange={e => setYeniBagTipi(e.target.value as Bag['bag_tipi'])}
                         className="bg-black/80 border border-white/10 px-3 py-2 text-white/70 text-xs rounded focus:outline-none focus:border-violet-500/40 shrink-0"
                       >
                         <option value="muttefik">Müttefik</option>

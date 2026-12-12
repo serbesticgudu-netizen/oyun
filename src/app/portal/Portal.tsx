@@ -45,6 +45,18 @@ type EnvanterItem = {
   is3D: boolean
   model_url?: string | null
 }
+type EnvanterSatiri = {
+  id: string
+  takili_mi: boolean | null
+  magaza_urunleri: {
+    isim: string
+    esya_tipi: EnvanterItem['tip']
+    aciklama: string
+    gorsel_url: string | null
+    model_url: string | null
+  } | null
+}
+
 
 const bagUnvanlari: Record<string, string> = {
   muttefik: "✦ Müttefik",
@@ -196,11 +208,11 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
         .select('id, takili_mi, urun_id, magaza_urunleri(id, isim, aciklama, esya_tipi, gorsel_url, model_url)')
         .eq('kullanici_id', hedefId)
         .eq('takili_mi', true)
+        .overrideTypes<EnvanterSatiri[], { merge: false }>()
 
       if (envanterData) {
         const formatliEkipmanlar: EnvanterItem[] = envanterData
-          .filter((e: any) => e.magaza_urunleri !== null)
-          .map((e: any) => ({
+          .flatMap(e => e.magaza_urunleri ? [{
             id: e.id,
             isim: e.magaza_urunleri.isim,
             tip: e.magaza_urunleri.esya_tipi,
@@ -208,7 +220,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
             gorsel_url: e.magaza_urunleri.gorsel_url,
             is3D: !!e.magaza_urunleri.model_url,
             model_url: e.magaza_urunleri.model_url
-          }))
+          }] : [])
 
         const maskeObj = formatliEkipmanlar.find(e => e.tip === 'maske')
         const aksesuarObj = formatliEkipmanlar.find(e => e.tip === 'aksesuar')

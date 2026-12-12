@@ -55,6 +55,28 @@ const MarkdownComponents = {
 
 const durumEtiket = { aktif: 'AKTİF', uyku: 'UYKU', kapali: 'KAPALI' }
 
+type Coordinates = [number, number]
+type LeafletIcon = object
+type LeafletMap = {
+  flyTo: (coordinates: Coordinates, zoom: number, options: { duration: number }) => void
+  remove: () => void
+  removeLayer: (marker: LeafletMarker) => void
+  getCenter: () => { lat: number; lng: number }
+}
+type LeafletMarker = {
+  setLatLng: (coordinates: Coordinates) => void
+  setIcon: (icon: LeafletIcon) => void
+  addTo: (map: LeafletMap) => LeafletMarker
+  on: (event: 'click', callback: () => void) => LeafletMarker
+}
+type Leaflet = {
+  map: (element: HTMLElement, options: { center: Coordinates; zoom: number; zoomControl: boolean; attributionControl: boolean }) => LeafletMap
+  control: { zoom: (options: { position: string }) => { addTo: (map: LeafletMap) => void } }
+  tileLayer: (url: string, options: { maxZoom: number }) => { addTo: (map: LeafletMap) => void }
+  divIcon: (options: { html: string; className: string; iconSize: Coordinates; iconAnchor: Coordinates }) => LeafletIcon
+  marker: (coordinates: Coordinates, options: { icon: LeafletIcon }) => LeafletMarker
+}
+
 export default function Harita() {
   const [noktalar, setNoktalar] = useState<Nokta[]>([])
   const [secili, setSecili] = useState<Nokta | null>(null)
@@ -67,8 +89,8 @@ export default function Harita() {
   const [isListOpen, setIsListOpen] = useState(false)
 
   const mapRef = useRef<HTMLDivElement>(null)
-  const leafletRef = useRef<any>(null)
-  const markersRef = useRef<Record<string, any>>({})
+  const leafletRef = useRef<LeafletMap | null>(null)
+  const markersRef = useRef<Record<string, { marker: LeafletMarker; nokta: Nokta }>>({})
 
 const handleFilterClick = (tip: string | null) => {
     // Kategoriye tıklandığında açık olan panelleri kapat
@@ -165,7 +187,8 @@ const handleFilterClick = (tip: string | null) => {
     const script = document.createElement('script')
     script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
     script.onload = () => {
-      const L = (window as any).L
+      const L = (window as Window & { L?: Leaflet }).L
+      if (!L || !mapRef.current) return
 // Harita başlatma kısmında bunu değiştir:
 const map = L.map(mapRef.current, {
   center: [38.2, 27.2], 
@@ -189,8 +212,9 @@ leafletRef.current = map
 
   // Marker yönetimi
   useEffect(() => {
-    if (!leafletRef.current || !noktalar) return
-    const L = (window as any).L
+    const map = leafletRef.current
+    if (!map) return
+    const L = (window as Window & { L?: Leaflet }).L
     if (!L) return
 
     const currentIds = Object.keys(markersRef.current)
@@ -198,7 +222,7 @@ leafletRef.current = map
 
     currentIds.forEach(id => {
       if (!noktaIds.includes(id)) {
-        leafletRef.current.removeLayer(markersRef.current[id].marker)
+        map.removeLayer(markersRef.current[id].marker)
         delete markersRef.current[id]
       }
     })
@@ -257,7 +281,7 @@ leafletRef.current = map
         markersRef.current[nokta.id].nokta = nokta
       } else {
         const marker = L.marker([nokta.koordinat_lat, nokta.koordinat_lng], { icon })
-          .addTo(leafletRef.current)
+          .addTo(map)
           .on('click', () => noktaySec(nokta))
         markersRef.current[nokta.id] = { marker, nokta }
       }

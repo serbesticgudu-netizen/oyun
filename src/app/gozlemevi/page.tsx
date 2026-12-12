@@ -96,12 +96,12 @@ export default function Gozlemevi() {
   const sunSign = getSunZodiacSign(selectedMonth, selectedDay).isim
 
   // Seçilen Burcun Bilgi Kartı
-  const [seciliBurcDetay, setSeciliBurcDetay] = useState<any | null>(null)
+  const [seciliBurcDetay, setSeciliBurcDetay] = useState<(typeof burcLore)[string] | null>(null)
 
-  const [gunlukNotlari, setGunlukNotlari] = useState<any[]>([])
+  const [gunlukNotlari, setGunlukNotlari] = useState<{ id: string; karakter_adi: string; ay_sembolu: string; yazildigi_ay_fazi: string; not_icerik: string }[]>([])
   const [yeniNot, setYeniNot] = useState('')
   const [gonderiyor, setGonderiyor] = useState(false)
-  const [profil, setProfil] = useState<any>(null)
+  const [profil, setProfil] = useState<{ id: string; rol: string; yildiz_tozu: number } | null>(null)
 
   const supabase = createClient()
 

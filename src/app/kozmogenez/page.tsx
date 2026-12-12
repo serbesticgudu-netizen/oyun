@@ -220,7 +220,7 @@ function useRewindTone() {
   const audioCtxRef = useRef<AudioContext | null>(null);
   const play = useCallback((intensity: number) => {
     if (typeof window === "undefined") return;
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    const AudioCtx = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
     const ctx = audioCtxRef.current;
@@ -351,7 +351,7 @@ export default function KozmogenezModule() {
     <div
       onWheel={handleWheel}
       className={`${styles.wrapper} ${isRewinding ? styles.rewindGlitch : ""}`}
-      style={{ ["--theme-primary" as any]: activeEvent.colorTheme.primary, ["--theme-glow" as any]: activeEvent.colorTheme.glow }}
+      style={{ "--theme-primary": activeEvent.colorTheme.primary, "--theme-glow": activeEvent.colorTheme.glow } as React.CSSProperties}
     >
       <AstralCanvas t={tDisplay} glowColor={activeEvent.colorTheme.glow} />
 
