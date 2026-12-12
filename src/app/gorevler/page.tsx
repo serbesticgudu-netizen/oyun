@@ -98,13 +98,17 @@ export default function Gorevler() {
     setIslem(gorevId)
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+    if (!user) {
+      setIslem(null)
+      return
+    }
 
+    const alanlar = 'gorev_id, durum, kullanici_id'
     const { data: yeniKabul, error } = await supabase.from('gorev_kabulleri').upsert({
       kullanici_id: user.id,
       gorev_id: gorevId,
-      durum: 'aktif'
-    }).select('gorev_id, durum, kullanici_id').single()
+      durum: 'aktif',
+    }, { onConflict: 'kullanici_id,gorev_id', ignoreDuplicates: true }).select(alanlar).maybeSingle()
 
     if (error) {
       alert('Görev kabul edilirken bir hata oluştu: ' + error.message)
@@ -112,22 +116,31 @@ export default function Gorevler() {
       return
     }
 
+    let kabul = yeniKabul
+    if (!kabul) {
+      const { data, error: okumaHatasi } = await supabase.from('gorev_kabulleri')
+        .select(alanlar).eq('kullanici_id', user.id).eq('gorev_id', gorevId).single()
+      if (okumaHatasi || !data) {
+        alert('Görev kabulü doğrulanamadı.')
+        setIslem(null)
+        return
+      }
+      kabul = data
+    }
+
     if (yeniKabul) {
       await supabase.from('kisisel_arsiv').insert({
         kullanici_id: user.id,
         tip: 'gorev',
-        baslik: `Görev kabul edildi`,
+        baslik: 'Görev kabul edildi',
         aciklama: gorevler.find(g => g.id === gorevId)?.isim ?? '',
         referans_id: gorevId,
       })
-
-      setKabuller(prev => {
-        if (prev.some(k => k.gorev_id === gorevId)) return prev
-        return [...prev, { gorev_id: gorevId, durum: 'aktif' }]
-      })
-
-      setTumKabuller(prev => [...prev.filter(k => !(k.kullanici_id === user.id && k.gorev_id === gorevId)), yeniKabul])
     }
+
+    const { gorev_id, durum } = kabul
+    setKabuller(prev => [...prev.filter(k => k.gorev_id !== gorev_id), { gorev_id, durum }])
+    setTumKabuller(prev => [...prev.filter(k => !(k.kullanici_id === user.id && k.gorev_id === gorev_id)), kabul])
     setIslem(null)
   }
 

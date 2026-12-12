@@ -27,6 +27,12 @@ psql -X -v ON_ERROR_STOP=1 -d theia_security_test \
 
 Fixture, mevcut politikalardan ilgili olanları ve örnek hesapları taklit eder. Supabase Auth, PostgREST ve e-posta teslimi için ayrı ortamda uçtan uca test gerekir.
 
+## Görev durumu yetkileri
+
+`20261212123411_restrict_task_status_management.sql` migration’ını ilk iki güvenlik migration’ından sonra sıraya al. Oyuncu kendi görevini yalnızca `aktif` durumunda kabul edebilir. Yönetici görev kabul kayıtlarını okuyabilir ve sadece `durum` sütununu güncelleyebilir. Güncel istemci tekrar kabul isteklerinde mevcut durumu koruduğu için migration ile uyumlu uygulama sürümünü birlikte doğrula.
+
+Atılabilir test veritabanında `security-fixture.sql` sonrasında sırayla `tests/sql/task-status-fixture.sql`, görev durumu migration’ı ve `tests/sql/task-status-checks.sql` dosyalarını çalıştır.
+
 ## Kişisel Arşiv’in eksik bağımlılığı
 
 Bağlı Supabase projesinde `public.kisisel_arsiv` ilişkisi bulunamadı. Mevcut ekran oyuncunun kayıtlarını `kullanici_id` ile okuyor. Arayüz `id`, `tip`, `baslik`, `aciklama` ve `created_at` alanlarını kullanıyor. Kadim Tabletler kategori ziyareti, Görevler görev kabulü kaydı oluşturmaya çalışıyor. Görev yazması ayrıca `referans_id` gönderiyor. Bu isteklerin hata yönetimi eksik. Bağımlılıkların giderilmesi için ilişki, erişim kuralları ve kayıtların yaşam döngüsü daha sonra kararlaştırılmalı. Bu çalışma tablo veya veri modeli tanımlamıyor.
