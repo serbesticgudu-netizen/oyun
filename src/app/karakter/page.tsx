@@ -154,7 +154,11 @@ export default function KarakterOlustur() {
         : supabase.from('karakterler').insert({ ...degerler, kullanici_id: kullaniciId })
       const { data, error } = await sorgu.select(durumAlanlari).single()
       if (error || !data) {
-        setMesaj(error?.code === '23505' ? 'Bu hesabın zaten bir personası var. Görmek için sayfayı yenile.' : 'Persona kaydedilemedi. Tekrar dene.')
+        setMesaj(error?.message === 'THEIA_APPROVED_PERSONA_NAME_REQUIRED'
+          ? 'Onaylı bir persona için karakter adı gerekli.'
+          : error?.code === '23505'
+            ? 'Bu hesabın zaten bir personası var. Görmek için sayfayı yenile.'
+            : 'Persona kaydedilemedi. Tekrar dene.')
         return
       }
       setBasvuru(data as Basvuru)

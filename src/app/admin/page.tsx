@@ -20,7 +20,7 @@ const karakterSutunlari = 'id, kullanici_id, karakter_adi, tur, koken, koken_hik
 type Karakter = {
   id: string
   kullanici_id: string
-  karakter_adi: string
+  karakter_adi: string | null
   tur: string
   koken: string
   koken_hikayesi: string
@@ -167,11 +167,18 @@ export default function Admin() {
   }
 
   async function durumGuncelle(id: string, yeniDurum: string) {
+    const karakter = karakterler.find(k => k.id === id)
+    if (yeniDurum === 'tamamlandi' && !karakter?.karakter_adi?.trim()) {
+      alert('Personayı onaylamak için karakter adı gerekli.')
+      return
+    }
     const supabase = createClient()
     const { data, error } = await supabase.from('karakterler').update({ durum: yeniDurum })
       .eq('id', id).select('durum, yeniden_inceleme_istendi').single()
     if (error || !data) {
-      alert('Persona durumu güncellenemedi.')
+      alert(error?.message === 'THEIA_APPROVED_PERSONA_NAME_REQUIRED'
+        ? 'Personayı onaylamak için karakter adı gerekli.'
+        : 'Persona durumu güncellenemedi.')
       return
     }
     setKarakterler(prev => prev.map(k => k.id === id ? { ...k, ...data } : k))
@@ -365,15 +372,18 @@ export default function Admin() {
                     <select value={seciliKarakter.durum} onChange={e => durumGuncelle(seciliKarakter.id, e.target.value)}
                       className="bg-black border border-white/20 text-white/60 text-xs px-3 py-2 focus:outline-none shrink-0">
                       {Object.entries(personaDurumEtiketleri).map(([durum, etiket]) => (
-                        <option key={durum} value={durum}>{etiket}</option>
+                        <option key={durum} value={durum} disabled={durum === 'tamamlandi' && !seciliKarakter.karakter_adi?.trim()}>{etiket}</option>
                       ))}
                     </select>
                   </div>
 
+                  {!seciliKarakter.karakter_adi?.trim() && (
+                    <p className="text-amber-300 text-sm">Personayı onaylamak için karakter adı gerekli.</p>
+                  )}
                   {seciliKarakter.yeniden_inceleme_istendi && <p className="text-amber-300 text-sm">Oyuncu yeniden inceleme istedi.</p>}
 
                   {seciliKarakter.gorsel_url && (
-                    <Image unoptimized loading="eager" width={640} height={360} src={seciliKarakter.gorsel_url} alt={seciliKarakter.karakter_adi} className="w-full h-auto max-h-60 object-contain border border-white/10" />
+                    <Image unoptimized loading="eager" width={640} height={360} src={seciliKarakter.gorsel_url} alt={seciliKarakter.karakter_adi ?? ''} className="w-full h-auto max-h-60 object-contain border border-white/10" />
                   )}
 
                   <div className="flex flex-col gap-1.5">
