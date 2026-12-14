@@ -14,6 +14,7 @@ parser.add_argument("--base", default="http://127.0.0.1:3107")
 args = parser.parse_args()
 accounts = json.loads(args.accounts.read_text())
 project = "https://qxjwdfhvqgsndimszcdp.supabase.co"
+tokens = {}
 
 
 def login(page, account):
@@ -23,25 +24,23 @@ def login(page, account):
     with page.expect_response(lambda response: "/auth/v1/token" in response.url) as response:
         page.get_by_role("button", name="Geçit Aç").click()
     assert response.value.url.startswith(project + "/") and response.value.ok
+    tokens[page] = response.value.json()["access_token"]
     page.wait_for_url("**/portal")
     return response.value.request.headers["apikey"]
 
 
 def api(page, key, path, method="GET", body=None, anonymous=False):
     return page.evaluate(
-        """async ({project, key, path, method, body, anonymous}) => {
+        """async ({project, key, path, method, body, token}) => {
           const headers = {apikey: key, 'Content-Type': 'application/json'};
-          if (!anonymous) {
-            const storageKey = Object.keys(localStorage).find(k => k.endsWith('-auth-token'));
-            headers.Authorization = 'Bearer ' + JSON.parse(localStorage.getItem(storageKey)).access_token;
-          }
+          if (token) headers.Authorization = 'Bearer ' + token;
           const response = await fetch(project + '/rest/v1/' + path, {
             method, headers, body: body === null ? undefined : JSON.stringify(body)
           });
           const data = await response.text();
           return [response.status, data ? JSON.parse(data) : null];
         }""",
-        dict(project=project, key=key, path=path, method=method, body=body, anonymous=anonymous),
+        dict(project=project, key=key, path=path, method=method, body=body, token=None if anonymous else tokens[page]),
     )
 
 
@@ -117,15 +116,15 @@ with sync_playwright() as playwright:
     assert len(api(a, key, "kisisel_arsiv?" + reference)[1]) == 1
     archive(a)
     expect(a.get_by_text("Kabileler kategorisi ziyaret edildi", exact=True)).to_be_visible()
-    expect(a.get_by_text("Görev kabul edildi", exact=True)).to_be_visible()
+    expect(a.get_by_text("Görev kabul edildi", exact=True).first).to_be_visible()
     a.reload()
     a.get_by_role("button", name="Hafıza", exact=True).click()
-    expect(a.get_by_text("Görev kabul edildi", exact=True)).to_be_visible()
+    expect(a.get_by_text("Görev kabul edildi", exact=True).first).to_be_visible()
     a.context.clear_cookies()
     a.evaluate("localStorage.clear()")
     login(a, accounts[0])
     archive(a)
-    expect(a.get_by_text("Görev kabul edildi", exact=True)).to_be_visible()
+    expect(a.get_by_text("Görev kabul edildi", exact=True).first).to_be_visible()
     print("PASS task completion regression, refresh and re-login", flush=True)
 
     a.route("**/rest/v1/kisisel_arsiv?*", lambda route: route.fulfill(status=500, json={"message": "Test"}))
