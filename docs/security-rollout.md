@@ -33,6 +33,8 @@ Fixture, mevcut politikalardan ilgili olanları ve örnek hesapları taklit eder
 
 Atılabilir test veritabanında `security-fixture.sql` sonrasında sırayla `tests/sql/task-status-fixture.sql`, görev durumu migration’ı ve `tests/sql/task-status-checks.sql` dosyalarını çalıştır.
 
-## Kişisel Arşiv’in eksik bağımlılığı
+## Kişisel Arşiv
 
-Bağlı Supabase projesinde `public.kisisel_arsiv` ilişkisi bulunamadı. Mevcut ekran oyuncunun kayıtlarını `kullanici_id` ile okuyor. Arayüz `id`, `tip`, `baslik`, `aciklama` ve `created_at` alanlarını kullanıyor. Kadim Tabletler kategori ziyareti, Görevler görev kabulü kaydı oluşturmaya çalışıyor. Görev yazması ayrıca `referans_id` gönderiyor. Bu isteklerin hata yönetimi eksik. Bağımlılıkların giderilmesi için ilişki, erişim kuralları ve kayıtların yaşam döngüsü daha sonra kararlaştırılmalı. Bu çalışma tablo veya veri modeli tanımlamıyor.
+`20261214170000_create_personal_archive.sql` migration’ı oyuncuya kendi kayıtlarını okuma izni verir. Yetkili uygulama yöneticileri arşivleri rol denetimli yönetim RPC’si üzerinden okur. Arşiv, kaynak görev metnini kopyalamaz ve geçmiş kayıtlar kaynak silindiğinde korunur.
+
+Görev kabulü ve yeni kabulün arşiv kaydı aynı işlemde yazılır. Arşiv yazımı hata verirse kabul geri alınır. Tablet kategorisi ziyareti, oturum sahibine kategori başına tek kayıt yazar. Önceki görev kabulleri geriye dönük arşivlenmez.

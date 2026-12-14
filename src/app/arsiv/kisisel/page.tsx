@@ -20,8 +20,7 @@ function ModelOlusturucu({ url }: { url: string }) {
 type ArsivKaydi = {
   id: string
   tip: string
-  baslik: string
-  aciklama: string
+  referans_id: string
   created_at: string
 }
 
@@ -115,6 +114,7 @@ type EnvanterSlot =
 export default function KisiselArsiv() {
   const [aktifTab, setAktifTab] = useState<Tab>('sandik')
   const [kayitlar, setKayitlar] = useState<ArsivKaydi[]>([])
+  const [arsivHatasi, setArsivHatasi] = useState(false)
   const [yukleniyor, setYukleniyor] = useState(true)
   const [aktifGorevler, setAktifGorevler] = useState<Gorev[]>([])
   const [tamamlananGorevler, setTamamlananGorevler] = useState<Gorev[]>([])
@@ -147,7 +147,10 @@ export default function KisiselArsiv() {
       setProfil(p as Profil)
 
       // 2. Kişisel hafıza akışını çek
-      const { data: arsivData } = await supabase.from('kisisel_arsiv').select('*').eq('kullanici_id', user.id).order('created_at', { ascending: false })
+      const { data: arsivData, error: arsivHatasi } = await supabase.from('kisisel_arsiv')
+        .select('id, tip, referans_id, created_at').eq('kullanici_id', user.id)
+        .order('created_at', { ascending: false }).order('id', { ascending: false })
+      setArsivHatasi(Boolean(arsivHatasi))
       setKayitlar(arsivData ?? [])
 
       // 3. MÜHÜRLÜ BAĞLARI VE DİĞER ÜYELERİN BİLGİLERİNİ ÇEK
@@ -576,6 +579,15 @@ export default function KisiselArsiv() {
               {/* 4. SEKME: HAFIZA AKIŞI */}
               {aktifTab === 'hafiza' && (
                 <div className="flex flex-col gap-4 pb-8 animate-fade-in">
+                  <p className="text-white/60 text-xs">Bu geçmişi sen ve yönetim panelinden yetkili yöneticiler görebilir.</p>
+                  {arsivHatasi ? (
+                    <p role="alert" className="text-white/70 text-xs">
+                      Kişisel Arşiv yüklenemedi.{' '}
+                      <button type="button" onClick={() => window.location.reload()} className="underline">Tekrar dene</button>
+                    </p>
+                  ) : kayitlar.length === 0 && (
+                    <p className="text-white/60 text-xs">Henüz arşiv kaydın yok.</p>
+                  )}
                   {Object.entries(gruplar).map(([tarih, liste]) => (
                     <div key={tarih} className="flex flex-col gap-3">
                       <div className="flex items-center gap-3 shrink-0">
@@ -598,8 +610,7 @@ export default function KisiselArsiv() {
                                 <span className="text-[9px] tracking-widest uppercase" style={{ color: stil.renk + '60' }}>{stil.etiket}</span>
                                 <span className="text-white/15 text-[9px]">{new Date(k.created_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span>
                               </div>
-                              <p className="text-white/70 text-xs tracking-wide">{k.baslik}</p>
-                              {k.aciklama && <p className="text-white/30 text-[10px] leading-relaxed mt-0.5">{k.aciklama}</p>}
+                              <p className="text-white/70 text-xs tracking-wide">{k.tip === 'tablet' ? k.referans_id + ' kategorisi ziyaret edildi' : 'Görev kabul edildi'}</p>
                             </div>
                           </div>
                         )

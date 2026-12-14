@@ -92,32 +92,20 @@ export default function Gorevler() {
       durum: 'aktif',
     }, { onConflict: 'kullanici_id,gorev_id', ignoreDuplicates: true }).select(alanlar).maybeSingle()
 
-    if (error) {
-      alert('Görev kabul edilirken bir hata oluştu: ' + error.message)
-      setIslem(null)
-      return
-    }
-
     let kabul = yeniKabul
     if (!kabul) {
       const { data, error: okumaHatasi } = await supabase.from('gorev_kabulleri')
-        .select(alanlar).eq('kullanici_id', user.id).eq('gorev_id', gorevId).single()
+        .select(alanlar).eq('kullanici_id', user.id).eq('gorev_id', gorevId).maybeSingle()
       if (okumaHatasi || !data) {
-        alert('Görev kabulü doğrulanamadı.')
+        alert(okumaHatasi
+          ? 'Görev kabulünün sonucu doğrulanamadı. Yenileyip tekrar dene.'
+          : error
+            ? 'Görev ve arşiv kaydı oluşturulamadı. Tekrar dene.'
+            : 'Görev kabulü doğrulanamadı. Tekrar dene.')
         setIslem(null)
         return
       }
       kabul = data
-    }
-
-    if (yeniKabul) {
-      await supabase.from('kisisel_arsiv').insert({
-        kullanici_id: user.id,
-        tip: 'gorev',
-        baslik: 'Görev kabul edildi',
-        aciklama: gorevler.find(g => g.id === gorevId)?.isim ?? '',
-        referans_id: gorevId,
-      })
     }
 
     const { gorev_id, durum } = kabul
@@ -398,7 +386,7 @@ export default function Gorevler() {
                               <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"
                                 style={{ boxShadow: '0 0 6px rgba(34,211,238,0.8)' }} />
                               <span className="text-cyan-400/60 text-xs tracking-widest uppercase">
-                                {islem === gorev.id ? 'Kaydediliyor...' : 'Görev Kabul Edildi'}
+                                {islem === gorev.id ? 'Kaydediliyor...' : kabul ? 'Görev Kabul Edildi' : 'Görev kabul edilmedi'}
                               </span>
                             </div>
                           </div>

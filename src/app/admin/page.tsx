@@ -296,6 +296,7 @@ export default function Admin() {
           </div>
           <div className="flex items-center gap-4">
             <span className="text-white/20 text-xs hidden md:block">{kullanicilar.length} kullanıcı · {karakterler.length} karakter</span>
+            <Link href="/admin/kisisel-arsiv" className="border border-white/10 px-4 py-2 text-xs text-white/70">Kişisel Arşivler</Link>
             <Link href="/portal" className="border border-white/10 text-white/30 px-4 py-2 text-xs tracking-widest uppercase hover:border-white/30 hover:text-white/60 transition-all">
               ← Portal
             </Link>

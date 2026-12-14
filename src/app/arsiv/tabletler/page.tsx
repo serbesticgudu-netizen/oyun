@@ -48,8 +48,9 @@ type Profil = {
 export default function Tabletler() {
   const [tabletler, setTabletler] = useState<Tablet[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
+  const [arsivHatasi, setArsivHatasi] = useState<string | null>(null)
+  const arsivIstegi = useRef(0)
   const [aktifKonu, setAktifKonu] = useState<string | null>(null)
-  const [userId, setUserId] = useState<string | null>(null)
   const [profil, setProfil] = useState<Profil | null>(null)
   const [editingTablet, setEditingTablet] = useState<Partial<Tablet> | null>(null)
   const [okunanTablet, setOkunanTablet] = useState<Tablet | null>(null)
@@ -62,7 +63,6 @@ export default function Tabletler() {
     async function yukle() {
       const { data: { user } } = await supabase.auth.getUser()
       if (user) {
-        setUserId(user.id)
         const { data: p } = await supabase.from('profiles').select('is_admin').eq('id', user.id).single()
         setProfil(p)
       }
@@ -83,19 +83,21 @@ export default function Tabletler() {
     if (okunanTablet && pencere && !pencere.open) pencere.showModal()
   }, [okunanTablet])
 
-  async function konuSec(konu: string) {
+  async function kategoriZiyaretiniKaydet(konu: string) {
+    const istek = ++arsivIstegi.current
+    setArsivHatasi(null)
+    const supabase = createClient()
+    const { data: { session }, error: oturumHatasi } = await supabase.auth.getSession()
+    if (oturumHatasi && istek === arsivIstegi.current) setArsivHatasi(konu)
+    if (!session) return
+    const { error } = await supabase.rpc('tablet_kategorisini_arsivle', { p_kategori: konu })
+    if (error && istek === arsivIstegi.current) setArsivHatasi(konu)
+  }
+
+  function konuSec(konu: string) {
     const yeniKonu = aktifKonu === konu ? null : konu
     setAktifKonu(yeniKonu)
-
-    if (yeniKonu && userId) {
-      const supabase = createClient()
-      await supabase.from('kisisel_arsiv').insert({
-        kullanici_id: userId,
-        tip: 'tablet',
-        baslik: `${yeniKonu} tabletleri incelendi`,
-        aciklama: `Kadim Tabletler arşivinde ${yeniKonu} kategorisi açıldı.`,
-      })
-    }
+    if (yeniKonu) void kategoriZiyaretiniKaydet(yeniKonu)
   }
 
   function handleEdit(tablet: Tablet) {
@@ -207,6 +209,15 @@ ${aktifKonu === konu ? `shadow-[0_0_15px_currentcolor] border-opacity-100 bg-opa
             </button>
           ))}
         </div>
+
+        {arsivHatasi && (
+          <p role="alert" className="text-white/70 text-xs">
+            {arsivHatasi} ziyareti arşive kaydedilemedi.{' '}
+            <button type="button" className="underline" onClick={() => void kategoriZiyaretiniKaydet(arsivHatasi)}>
+              Tekrar dene
+            </button>
+          </p>
+        )}
 
         {/* DÜZENLEME FORMU - MODAL OLARAK DEĞİŞTİRİLDİ (Ekranı işgal etmesin diye) */}
         {editingTablet && (
