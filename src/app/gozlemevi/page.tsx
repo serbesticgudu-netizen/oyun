@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, Suspense } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { createClient } from '@/lib/supabase'
@@ -192,7 +192,7 @@ export default function Gozlemevi() {
                     selectedHour={selectedHour}
                     moonAngle={moonZodiacAngle}
                     sunSign={sunSign}
-                    isDay={isDay}
+
                     onRuneClick={(burc) => setSeciliBurcDetay(burcLore[burc] ?? null)}
                   />
                 )}

@@ -1,5 +1,7 @@
 'use client'
 
+import Image from 'next/image'
+
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import Link from 'next/link'
@@ -174,7 +176,7 @@ export default function Rehber() {
         {/* Başlık Alanı - Daha Kompakt */}
         <div className="flex flex-col items-center gap-1 text-center shrink-0">
           <p className="text-white/30 text-[9px] md:text-xs tracking-[0.4em] uppercase">Tİyatro Theia</p>
-          <h1 className="text-white text-xl md:text-3xl tracking-widest uppercase font-thin">Theia'nın Oyunu</h1>
+          <h1 className="text-white text-xl md:text-3xl tracking-widest uppercase font-thin">Theia&apos;nın Oyunu</h1>
           <div className="w-16 h-px bg-white/20 mt-1" />
         </div>
 
@@ -200,7 +202,7 @@ export default function Rehber() {
                   style={{ boxShadow: `inset 0 0 25px ${renk}12` }}
                 >
                   {bolum.gorsel_url && (
-                    <img
+                    <Image unoptimized loading="eager" width={640} height={360}
                       src={bolum.gorsel_url}
                       alt={bolum.baslik}
                       className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-102 transition-transform duration-500"
@@ -258,7 +260,7 @@ export default function Rehber() {
                 style={{ boxShadow: `inset 0 0 25px ${borderRenkler[10]}12` }}
               >
                 {sonBolum.gorsel_url && (
-                  <img src={sonBolum.gorsel_url} alt={sonBolum.baslik}
+                  <Image unoptimized loading="eager" width={640} height={360} src={sonBolum.gorsel_url} alt={sonBolum.baslik}
                     className="absolute inset-0 w-full h-full object-cover object-center opacity-30 group-hover:scale-102 transition-all duration-500" />
                 )}
                 <div className="absolute inset-0 transition-all duration-300 bg-black/60" />

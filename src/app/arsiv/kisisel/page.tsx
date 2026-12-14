@@ -1,5 +1,7 @@
 'use client'
 
+import Image from 'next/image'
+
 import { useEffect, useState, useMemo, Suspense } from 'react'
 import { createClient } from '@/lib/supabase'
 import { Canvas } from '@react-three/fiber'
@@ -28,15 +30,6 @@ type Gorev = {
   isim: string
   mitolojik_gecmis: string
   simge: string
-}
-
-type Siparis = {
-  id: string
-  urun_isim: string
-  fiyat: number
-  miktar: number
-  durum: string
-  created_at: string
 }
 
 type Profil = {
@@ -123,9 +116,7 @@ export default function KisiselArsiv() {
   const [yukleniyor, setYukleniyor] = useState(true)
   const [aktifGorevler, setAktifGorevler] = useState<Gorev[]>([])
   const [tamamlananGorevler, setTamamlananGorevler] = useState<Gorev[]>([])
-  const [siparisler, setSiparisler] = useState<Siparis[]>([])
   const [profil, setProfil] = useState<Profil | null>(null)
-  const [filtre, setFiltre] = useState<string | null>(null)
   const [aktifKabileUyeleri, setAktifKabileUyeleri] = useState<{ kullanici_id: string; karakter_adi: string }[]>([])
   const [envanterEsyalari, setEnvanterEsyalari] = useState<EnvanterItem[]>([])
   
@@ -295,9 +286,8 @@ export default function KisiselArsiv() {
     return slots
   }, [envanterEsyalari])
 
-  const filtrelenmis = filtre ? kayitlar.filter(k => k.tip === filtre) : kayitlar
   const gruplar: Record<string, ArsivKaydi[]> = {}
-  filtrelenmis.forEach(k => {
+  kayitlar.forEach(k => {
     const tarih = new Date(k.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
     if (!gruplar[tarih]) gruplar[tarih] = []
     gruplar[tarih].push(k)
@@ -556,7 +546,7 @@ export default function KisiselArsiv() {
                           <div className="flex items-center gap-3 min-w-0">
                             <div className="w-10 h-10 rounded-full border border-white/10 overflow-hidden bg-black/20 shrink-0">
                               {bag.diger_gorsel_url ? (
-                                <img src={bag.diger_gorsel_url} alt={digerIsim} className="w-full h-full object-cover object-top" />
+                                <Image unoptimized loading="eager" width={640} height={360} src={bag.diger_gorsel_url} alt={digerIsim} className="w-full h-full object-cover object-top" />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center text-white/10 text-xs font-bold">
                                   {digerIsim[0].toUpperCase()}
@@ -666,7 +656,7 @@ export default function KisiselArsiv() {
                 </div>
               ) : (
                 seciliEsya.gorsel_url && (
-                  <img src={seciliEsya.gorsel_url} alt={seciliEsya.isim} className="w-full max-h-48 object-cover rounded border border-white/5" />
+                  <Image unoptimized loading="eager" width={640} height={360} src={seciliEsya.gorsel_url} alt={seciliEsya.isim} className="w-full h-auto max-h-48 object-cover rounded border border-white/5" />
                 )
               )}
 

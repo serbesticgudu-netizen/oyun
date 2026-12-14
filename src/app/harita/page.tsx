@@ -1,5 +1,7 @@
 'use client'
 
+import Image from 'next/image'
+
 import { useEffect, useState, useRef } from 'react'
 import { createClient } from '@/lib/supabase'
 import Link from 'next/link'
@@ -635,10 +637,10 @@ leafletRef.current = map
                         style={{ boxShadow: `inset 0 0 20px ${tipStil[secili.tip].renk}15` }}>
                         <div className="absolute inset-0 z-10"
                           style={{ background: `linear-gradient(to bottom, transparent 60%, rgba(0,0,0,0.6) 100%)` }} />
-                        <img
+                        <Image unoptimized loading="eager" width={640} height={360}
                           src={secili.gorsel_url}
                           alt={secili.isim}
-                          className="w-full object-cover"
+                          className="w-full h-auto object-cover"
                           style={{ maxHeight: '220px' }}
                         />
                         <div className="absolute bottom-0 left-0 right-0 z-20 p-3">

@@ -563,7 +563,7 @@ export default function Chat() {
                 <div className="flex items-start gap-2 mb-2 px-3 py-2 rounded"
                   style={{ background: 'rgba(168,85,247,0.08)', borderLeft: '2px solid rgba(168,85,247,0.5)' }}>
                   <div className="flex-1 min-w-0">
-                    <p className="text-fuchsia-400/60 text-xs mb-0.5">{alinti.gonderen}'e yanıt</p>
+                    <p className="text-fuchsia-400/60 text-xs mb-0.5">{alinti.gonderen}&apos;e yanıt</p>
                     <p className="text-white/40 text-xs truncate">{alinti.icerik}</p>
                   </div>
                   <button onClick={() => setAlinti(null)} className="text-white/20 hover:text-white/60 text-lg shrink-0">×</button>
@@ -578,10 +578,11 @@ export default function Chat() {
                   onKeyDown={e => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault()
-                      mod === 'kanal' ? mesajGonder() : privateMesajGonder()
+                      if (mod === 'kanal') mesajGonder()
+                      else privateMesajGonder()
                     }
                   }}
-                  placeholder={alinti ? `${alinti.gonderen}'e yanıt yaz...` : 'Mesajını yaz...'}
+                  placeholder={alinti ? `${alinti.gonderen}&apos;e yanıt yaz...` : 'Mesajını yaz...'}
                   rows={1}
                   className="flex-1 bg-transparent text-white/80 text-[16px] md:text-sm placeholder-white/20 resize-none focus:outline-none py-1"
                   style={{ maxHeight: '120px' }}

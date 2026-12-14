@@ -1,5 +1,7 @@
 'use client'
 
+import Image from 'next/image'
+
 import { ayFaziniHesapla, AyFazi } from '@/lib/ay'
 import { useEffect, useState, Suspense } from 'react'
 import { createClient } from '@/lib/supabase'
@@ -506,7 +508,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
             <div className="relative flex-1 min-h-0 w-full rounded-lg border border-fuchsia-500/20 overflow-hidden shadow-2xl shadow-fuchsia-500/10">
               {karakter?.gorsel_url ? (
                 <>
-                  <img src={karakter.gorsel_url} alt={karakter.karakter_adi} className="absolute inset-0 w-full h-full object-cover object-top" />
+                  <Image unoptimized loading="eager" width={640} height={360} src={karakter.gorsel_url} alt={karakter.karakter_adi} className="absolute inset-0 w-full h-full object-cover object-top" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent" />
                 </>
               ) : (
@@ -585,7 +587,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
                           >
                             <div className={`w-14 h-14 rounded-full border-2 ${stil.split(' ')[1]} overflow-hidden bg-black/30 shadow-lg group-hover:scale-105 group-hover:border-white/40 transition-all duration-300 relative`}>
                               {bag.diger_gorsel_url ? (
-                                <img src={bag.diger_gorsel_url} alt={bag.diger_karakter_adi} className="w-full h-full object-cover object-top" />
+                                <Image unoptimized loading="eager" width={640} height={360} src={bag.diger_gorsel_url} alt={bag.diger_karakter_adi} className="w-full h-full object-cover object-top" />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center text-white/20 text-sm font-bold bg-black/40">
                                   {bag.diger_karakter_adi[0].toUpperCase()}

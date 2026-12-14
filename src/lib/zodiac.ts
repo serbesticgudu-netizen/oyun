@@ -6,21 +6,6 @@ export interface ZodiacInfo {
   turkce: string
 }
 
-const ZODIAC_ARALIKLARI: { isim: string; turkce: string; sonAy: number; sonGun: number }[] = [
-  { isim: 'Koc',     turkce: 'Koç',    sonAy: 4,  sonGun: 19 },
-  { isim: 'Boga',    turkce: 'Boğa',   sonAy: 5,  sonGun: 20 },
-  { isim: 'Ikizler', turkce: 'İkizler',sonAy: 6,  sonGun: 20 },
-  { isim: 'Yengec',  turkce: 'Yengeç', sonAy: 7,  sonGun: 22 },
-  { isim: 'Aslan',   turkce: 'Aslan',  sonAy: 8,  sonGun: 22 },
-  { isim: 'Basak',   turkce: 'Başak',  sonAy: 9,  sonGun: 22 },
-  { isim: 'Terazi',  turkce: 'Terazi', sonAy: 10, sonGun: 22 },
-  { isim: 'Akrep',   turkce: 'Akrep',  sonAy: 11, sonGun: 21 },
-  { isim: 'Yay',     turkce: 'Yay',    sonAy: 12, sonGun: 21 },
-  { isim: 'Oglak',   turkce: 'Oğlak',  sonAy: 1,  sonGun: 19 },
-  { isim: 'Kova',    turkce: 'Kova',   sonAy: 2,  sonGun: 18 },
-  { isim: 'Balik',   turkce: 'Balık',  sonAy: 3,  sonGun: 20 },
-]
-
 /**
  * Verilen ay/gün için Güneş'in o an içinde bulunduğu burcu döndürür.
  * md karşılaştırması: ay*100 + gün formatı kullanılır (örn. 22 Temmuz -> 722)

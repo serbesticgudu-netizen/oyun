@@ -1,5 +1,7 @@
 'use client'
 
+import Image from 'next/image'
+
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
@@ -144,7 +146,7 @@ export default function OyunArkadaslari() {
               <button key={karakter.id} onClick={() => setSeciliKarakter(karakter)} className="group flex flex-col gap-3 text-left">
                 <div className="relative aspect-square w-full bg-black/20 border border-white/10 rounded-md overflow-hidden group-hover:border-fuchsia-400/50 transition-all">
                   {karakter.gorsel_url ? (
-                    <img src={karakter.gorsel_url} alt={karakter.karakter_adi} className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105" />
+                    <Image unoptimized loading="eager" width={640} height={360} src={karakter.gorsel_url} alt={karakter.karakter_adi} className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
                       <span className="text-fuchsia-400/20 text-4xl">✦</span>
@@ -190,7 +192,7 @@ export default function OyunArkadaslari() {
                 <div className="md:col-span-1 flex flex-col gap-3">
                   {seciliKarakter.gorsel_url && (
                     <div className="relative w-full aspect-[4/5] bg-black/20 border border-white/10 rounded-md overflow-hidden shrink-0">
-                      <img src={seciliKarakter.gorsel_url} alt={seciliKarakter.karakter_adi} className="w-full h-full object-contain" />
+                      <Image unoptimized loading="eager" width={640} height={360} src={seciliKarakter.gorsel_url} alt={seciliKarakter.karakter_adi} className="w-full h-full object-contain" />
                     </div>
                   )}
                   {/* YENİ: DİNAMİK PROFİL GÖRÜNTÜLEME BUTONU */}

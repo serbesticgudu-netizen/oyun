@@ -1,5 +1,7 @@
 'use client'
 
+import Image from 'next/image'
+
 import { useEffect, useState, useMemo, useSyncExternalStore } from 'react'
 import { createClient } from '@/lib/supabase'
 import Link from 'next/link'
@@ -276,7 +278,7 @@ export default function Duyurular() {
                   {/* Görsel Alanı - Gerçek Enine Geniş Sinematik Oran (16:9) */}
                   {duyuru.gorsel_url && (
                     <div className="relative aspect-video w-full rounded overflow-hidden border border-white/5 bg-black/20 shrink-0">
-                      <img src={duyuru.gorsel_url} alt={duyuru.baslik} className="w-full h-full object-cover opacity-75 group-hover:scale-102 transition-transform duration-500" />
+                      <Image unoptimized loading="eager" width={640} height={360} src={duyuru.gorsel_url} alt={duyuru.baslik} className="w-full h-full object-cover opacity-75 group-hover:scale-102 transition-transform duration-500" />
                     </div>
                   )}
 
@@ -349,10 +351,10 @@ export default function Duyurular() {
 
                 <div className="p-6 md:p-8 flex-1 overflow-y-auto no-scrollbar flex flex-col gap-4">
                   {seciliDuyuru.gorsel_url && (
-<img
+<Image unoptimized loading="eager" width={640} height={360}
   src={seciliDuyuru.gorsel_url}
   alt={seciliDuyuru.baslik}
-  className="w-full aspect-video object-contain rounded border border-white/5 bg-black/40"
+  className="w-full h-auto aspect-video object-contain rounded border border-white/5 bg-black/40"
 />
                   )}
                   <div className="w-full h-px bg-white/5" />

@@ -13,7 +13,6 @@ interface ConstellationsProps {
   selectedHour: number;
   moonAngle: number;
   sunSign: string;
-  isDay: boolean;
   onRuneClick: (burcIsim: string) => void;
 }
 
@@ -265,7 +264,6 @@ export default function Constellations({
   selectedDay,
   selectedHour,
   sunSign,
-  isDay,
   onRuneClick
 }: ConstellationsProps) {
   const groupRef = useRef<THREE.Group>(null)

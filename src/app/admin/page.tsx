@@ -1,5 +1,7 @@
 'use client'
 
+import Image from 'next/image'
+
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
@@ -83,13 +85,6 @@ type Siparis = {
   notlar: string
   durum: string
   created_at: string
-}
-
-const rolRenkleri: Record<string, string> = {
-  ziyaretci: 'text-white/30 border-white/20',
-  aday: 'text-amber-400 border-amber-400/30',
-  oyun_arkadasi: 'text-cyan-400 border-cyan-400/30',
-  kabileli: 'text-violet-400 border-violet-400/30',
 }
 
 const durumRenkleri: Record<string, string> = {
@@ -367,7 +362,7 @@ export default function Admin() {
                   </div>
 
                   {seciliKarakter.gorsel_url && (
-                    <img src={seciliKarakter.gorsel_url} alt={seciliKarakter.karakter_adi} className="w-full max-h-60 object-contain border border-white/10" />
+                    <Image unoptimized loading="eager" width={640} height={360} src={seciliKarakter.gorsel_url} alt={seciliKarakter.karakter_adi} className="w-full h-auto max-h-60 object-contain border border-white/10" />
                   )}
 
                   <div className="flex flex-col gap-1.5">

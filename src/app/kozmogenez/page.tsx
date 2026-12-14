@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRef, useState, useEffect, useCallback, useMemo } from "react";
 import { motion, AnimatePresence, useMotionValue, useTransform, animate } from "framer-motion";
 import Link from 'next/link';
@@ -76,7 +77,7 @@ function AstralCanvas({ t, glowColor }: { t: number; glowColor: string }) {
     }
 
     // Atmosferli küre çizim fonksiyonu (Glow Katmanlı)
-    const drawCelestialBody = (x: number, y: number, radius: number, primaryColor: string, darkColor: string, glowIntensity = 15) => {
+    const drawCelestialBody = (x: number, y: number, radius: number, primaryColor: string, darkColor: string) => {
       // 1. Dış Atmosfer Parlaması (Volumetric Glow)
       ctx.globalCompositeOperation = 'screen';
       const glowGrad = ctx.createRadialGradient(x, y, radius * 0.8, x, y, radius * 1.8);
@@ -265,7 +266,7 @@ function MemoryPanel({ event }: { event: TimelineEvent }) {
           animate={{ opacity: 1, scale: 1 }}
           className="mt-4 border border-white/10 overflow-hidden rounded relative aspect-[21/9] w-full max-w-xl mx-auto bg-black/40 shadow-2xl"
         >
-          <img src={event.gorsel_url} alt={event.title} className="w-full h-full object-cover opacity-70" />
+          <Image unoptimized loading="eager" width={640} height={360} src={event.gorsel_url} alt={event.title} className="w-full h-full object-cover opacity-70" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent" />
         </motion.div>
       )}
@@ -375,7 +376,7 @@ export default function KozmogenezModule() {
               className="absolute bottom-40 z-20"
             >
               <Link href="/portal" className="border border-fuchsia-500/50 bg-black/80 text-fuchsia-300 px-8 py-3 tracking-[0.3em] uppercase text-xs hover:bg-fuchsia-500/20 hover:shadow-[0_0_20px_rgba(168,85,247,0.4)] transition-all">
-                Uyanış — Portal'a Dön
+                Uyanış — Portal&apos;a Dön
               </Link>
             </motion.div>
           )}
