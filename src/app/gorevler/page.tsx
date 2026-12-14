@@ -57,6 +57,7 @@ export default function Gorevler() {
       const { data: allK } = await supabase
         .from('gorev_kabulleri')
         .select('gorev_id, durum, kullanici_id')
+        .eq('kullanici_id', user.id)
 
       const katilimlar = allK ?? []
       const tamamlayanIdleri = [...new Set(katilimlar.filter(k => k.durum === 'tamamlandi').map(k => k.kullanici_id))]
