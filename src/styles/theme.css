@@ -1,0 +1,17 @@
+/* Portal pilot defaults. Apply this scope only when the pilot is enabled. */
+[data-theia-theme="portal"] {
+  --theia-surface: #141210;
+  --theia-text: #f4ede0;
+  --theia-text-muted: #c4b8a6;
+  --theia-accent: #d4b477;
+  --theia-border: #6d5b42;
+  --theia-focus: #f3cc80;
+  --theia-font-body: var(--font-geist-sans, system-ui);
+  --theia-font-display: var(--theia-font-body);
+  --theia-space-1: 0.25rem;
+  --theia-space-2: 0.5rem;
+  --theia-space-3: 0.75rem;
+  --theia-space-4: 1rem;
+  --theia-space-6: 1.5rem;
+  --theia-radius-panel: 0.375rem;
+}
