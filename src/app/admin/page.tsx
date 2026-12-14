@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { personaDurumEtiketleri } from '@/lib/persona'
 
 type Kullanici = {
   id: string
@@ -14,7 +15,7 @@ type Kullanici = {
   created_at: string
 }
 
-const karakterSutunlari = 'id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, olusturma_yontemi, test_cevaplari, durum, iletisim_tercihi, created_at, gorsel_url'
+const karakterSutunlari = 'id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, olusturma_yontemi, test_cevaplari, durum, iletisim_tercihi, created_at, gorsel_url, yeniden_inceleme_istendi'
 
 type Karakter = {
   id: string
@@ -32,6 +33,7 @@ type Karakter = {
   iletisim_tercihi: string
   created_at: string
   gorsel_url: string | null
+  yeniden_inceleme_istendi: boolean
 }
 
 type GorevKabulu = {
@@ -91,6 +93,7 @@ const durumRenkleri: Record<string, string> = {
   beklemede: 'text-amber-400 border-amber-400/30',
   hazirlaniyor: 'text-cyan-400 border-cyan-400/30',
   tamamlandi: 'text-emerald-400 border-emerald-400/30',
+  reddedildi: 'text-rose-400 border-rose-400/30',
 }
 
 type Tab = 'kullanicilar' | 'karakterler' | 'gorevler' | 'duyurular' | 'magaza' | 'siparisler'
@@ -165,9 +168,14 @@ export default function Admin() {
 
   async function durumGuncelle(id: string, yeniDurum: string) {
     const supabase = createClient()
-    await supabase.from('karakterler').update({ durum: yeniDurum }).eq('id', id)
-    setKarakterler(prev => prev.map(k => k.id === id ? { ...k, durum: yeniDurum } : k))
-    if (seciliKarakter?.id === id) setSeciliKarakter(prev => prev ? { ...prev, durum: yeniDurum } : null)
+    const { data, error } = await supabase.from('karakterler').update({ durum: yeniDurum })
+      .eq('id', id).select('durum, yeniden_inceleme_istendi').single()
+    if (error || !data) {
+      alert('Persona durumu güncellenemedi.')
+      return
+    }
+    setKarakterler(prev => prev.map(k => k.id === id ? { ...k, ...data } : k))
+    setSeciliKarakter(prev => prev?.id === id ? { ...prev, ...data } : prev)
   }
 
   async function gorselUrlGuncelle() {
@@ -355,11 +363,13 @@ export default function Admin() {
                     <h2 className="text-white tracking-widest uppercase truncate">{seciliKarakter.karakter_adi || 'İsimsiz'}</h2>
                     <select value={seciliKarakter.durum} onChange={e => durumGuncelle(seciliKarakter.id, e.target.value)}
                       className="bg-black border border-white/20 text-white/60 text-xs px-3 py-2 focus:outline-none shrink-0">
-                      <option value="beklemede">Beklemede</option>
-                      <option value="hazirlaniyor">Hazırlanıyor</option>
-                      <option value="tamamlandi">Tamamlandı</option>
+                      {Object.entries(personaDurumEtiketleri).map(([durum, etiket]) => (
+                        <option key={durum} value={durum}>{etiket}</option>
+                      ))}
                     </select>
                   </div>
+
+                  {seciliKarakter.yeniden_inceleme_istendi && <p className="text-amber-300 text-sm">Oyuncu yeniden inceleme istedi.</p>}
 
                   {seciliKarakter.gorsel_url && (
                     <Image unoptimized loading="eager" width={640} height={360} src={seciliKarakter.gorsel_url} alt={seciliKarakter.karakter_adi} className="w-full h-auto max-h-60 object-contain border border-white/10" />

@@ -44,7 +44,9 @@ type Bag = {
   gonderen_id: string
   alici_id: string
   bag_tipi: 'muttefik' | 'ikiz_ruh' | 'koruyucu' | 'es' | 'dusman'
-  durum: 'beklemede' | 'onaylandi' | 'reddedildi'
+  gonderen_persona_id: string
+  alici_persona_id: string
+  durum: 'beklemede' | 'onaylandi' | 'reddedildi' | 'iptal_edildi'
   diger_karakter_adi?: string      
   diger_gorsel_url?: string | null 
 }
@@ -117,12 +119,13 @@ export default function KisiselArsiv() {
   const [aktifGorevler, setAktifGorevler] = useState<Gorev[]>([])
   const [tamamlananGorevler, setTamamlananGorevler] = useState<Gorev[]>([])
   const [profil, setProfil] = useState<Profil | null>(null)
-  const [aktifKabileUyeleri, setAktifKabileUyeleri] = useState<{ kullanici_id: string; karakter_adi: string }[]>([])
+  const [aktifKabileUyeleri, setAktifKabileUyeleri] = useState<{ id: string; karakter_adi: string; gorsel_url: string | null }[]>([])
+  const [personaId, setPersonaId] = useState<string | null>(null)
   const [envanterEsyalari, setEnvanterEsyalari] = useState<EnvanterItem[]>([])
   
   // Bağ Durumları
   const [baglar, setBaglar] = useState<Bag[]>([])
-  const [hedefKarakterAdi, setYeniKarakterAdi] = useState('')
+  const [hedefPersonaId, setHedefPersonaId] = useState('')
   const [yeniBagTipi, setYeniBagTipi] = useState<'muttefik' | 'ikiz_ruh' | 'koruyucu' | 'es' | 'dusman'>('muttefik')
   const [bagGonderiliyor, setBagGonderiyor] = useState(false)
   
@@ -156,11 +159,11 @@ export default function KisiselArsiv() {
       if (baglarData) {
         const { data: tumKarakterler } = await supabase
           .from('karakterler')
-          .select('kullanici_id, karakter_adi, gorsel_url')
+          .select('id, karakter_adi, gorsel_url')
 
         const zenginlestirilmisBaglar = baglarData.map(bag => {
-          const digerId = bag.gonderen_id === user.id ? bag.alici_id : bag.gonderen_id
-          const digerKarakter = tumKarakterler?.find(c => c.kullanici_id === digerId)
+          const digerId = bag.gonderen_id === user.id ? bag.alici_persona_id : bag.gonderen_persona_id
+          const digerKarakter = tumKarakterler?.find(c => c.id === digerId)
           
           return {
             ...bag,
@@ -207,12 +210,13 @@ export default function KisiselArsiv() {
       }
 
       // 4. BAĞ KURMA LİSTESİ İÇİN AKTİF ÜYELERİ ÇEK
-      const { data: uyeler } = await supabase
-        .from('karakterler')
-        .select('kullanici_id, karakter_adi')
-        .eq('durum', 'tamamlandi')
-        .neq('kullanici_id', user.id) 
-      setAktifKabileUyeleri(uyeler ?? [])
+      const [{ data: kendiPersonasi }, { data: uyeler }] = await Promise.all([
+        supabase.from('karakterler').select('id').eq('kullanici_id', user.id).maybeSingle(),
+        supabase.from('karakterler').select('id, karakter_adi, gorsel_url')
+          .eq('durum', 'tamamlandi').neq('kullanici_id', user.id).order('karakter_adi'),
+      ])
+      setPersonaId(kendiPersonasi?.id ?? null)
+      setAktifKabileUyeleri((uyeler ?? []).filter(uye => uye.karakter_adi?.trim()))
 
       // 5. Görevleri çek
       const { data: gorevlerData } = await supabase.from('gecit_noktalari').select('id, isim, mitolojik_gecmis, simge').eq('tip', 'gorev')
@@ -231,49 +235,33 @@ export default function KisiselArsiv() {
   }, [supabase])
 
   async function bagTalebiGonder() {
-    if (!hedefKarakterAdi.trim() || !profil || bagGonderiliyor) return
+    if (!hedefPersonaId || !personaId || hedefPersonaId === personaId || bagGonderiliyor) return
+    const hedef = aktifKabileUyeleri.find(uye => uye.id === hedefPersonaId)
+    if (!hedef) return
     setBagGonderiyor(true)
+    try {
+      const { data, error } = await supabase.from('karakter_baglari').insert({
+        gonderen_persona_id: personaId,
+        alici_persona_id: hedef.id,
+        bag_tipi: yeniBagTipi,
+      }).select().single()
 
-    const { data: hedefKarakter, error: kHata } = await supabase
-      .from('karakterler')
-      .select('kullanici_id, karakter_adi')
-      .eq('karakter_adi', hedefKarakterAdi.trim())
-      .single()
-
-    if (kHata || !hedefKarakter) {
-      alert("Hata: Bu isimde bir karakter bulunamadı. Lütfen tam adı yazın.")
+      if (error || !data) {
+        alert(error?.code === '23505' ? 'Bu persona ile aynı türde açık bir bağ zaten var.' : 'Bağ talebi gönderilemedi.')
+      } else {
+        setBaglar(prev => [...prev, { ...(data as Bag), diger_karakter_adi: hedef.karakter_adi, diger_gorsel_url: hedef.gorsel_url }])
+        setHedefPersonaId('')
+      }
+    } finally {
       setBagGonderiyor(false)
-      return
     }
-
-    if (hedefKarakter.kullanici_id === profil.id) {
-      alert("Kozmik kurallar gereği kendi varlığınızla bağ kuramazsınız.")
-      setBagGonderiyor(false)
-      return
-    }
-
-    const { data, error } = await supabase.from('karakter_baglari').insert({
-      gonderen_id: profil.id,
-      alici_id: hedefKarakter.kullanici_id,
-      bag_tipi: yeniBagTipi,
-      durum: 'beklemede',
-      gonderen_karakter: hedefKarakter.karakter_adi
-    }).select().single()
-
-    if (error) {
-      alert("Hata: Bağ talebi gönderilemedi: " + error.message)
-    } else if (data) {
-      setBaglar(prev => [...prev, data as Bag])
-      setYeniKarakterAdi('')
-      alert("✦ Bağ talebi başarıyla iletildi. Karşı taraf onayladığında mühürlenecektir.")
-    }
-    setBagGonderiyor(false)
   }
 
-  async function bagDurumuGuncelle(bagId: string, yeniDurum: 'onaylandi' | 'reddedildi') {
-    const { data, error } = await supabase.from('karakter_baglari').update({ durum: yeniDurum }).eq('id', bagId).select().single()
-    if (error) alert("Kozmik bağ mühürlenirken hata oluştu: " + error.message)
-    else if (data) setBaglar(prev => prev.map(b => b.id === bagId ? { ...b, durum: yeniDurum } : b))
+  async function bagDurumuGuncelle(bagId: string, yeniDurum: 'onaylandi' | 'reddedildi' | 'iptal_edildi') {
+    const { data, error } = await supabase.from('karakter_baglari').update({ durum: yeniDurum })
+      .eq('id', bagId).eq('durum', 'beklemede').select('durum').single()
+    if (error || !data) alert('Bağ talebi güncellenemedi. Durum değişmiş olabilir.')
+    else setBaglar(prev => prev.map(b => b.id === bagId ? { ...b, durum: data.durum } : b))
   }
 
   const envanterSlotlari = useMemo(() => {
@@ -485,14 +473,14 @@ export default function KisiselArsiv() {
                     <span className="text-violet-400/50 text-[9px] tracking-widest uppercase">Mistik Bağ Ayini Başlat</span>
                     <div className="flex flex-col md:flex-row gap-2">
                       <select
-                        value={hedefKarakterAdi}
-                        onChange={e => setYeniKarakterAdi(e.target.value)}
+                        value={hedefPersonaId}
+                        onChange={e => setHedefPersonaId(e.target.value)}
                         className="flex-1 bg-black/50 border border-white/10 px-3 py-2 text-white/70 text-xs rounded focus:outline-none focus:border-violet-500/40"
                       >
                         <option value="">Bağ kurmak istediğin karakteri seç...</option>
                         {aktifKabileUyeleri.map(uye => (
-                          <option key={uye.kullanici_id} value={uye.karakter_adi} className="bg-black text-white">
-                            {uye.karakter_adi}
+                          <option key={uye.id} value={uye.id} className="bg-black text-white">
+                            {uye.karakter_adi}{aktifKabileUyeleri.some(diger => diger.id !== uye.id && diger.karakter_adi === uye.karakter_adi) ? ` · ${uye.id}` : ''}
                           </option>
                         ))}
                       </select>
@@ -511,7 +499,7 @@ export default function KisiselArsiv() {
 
                       <button 
                         onClick={bagTalebiGonder}
-                        disabled={bagGonderiliyor}
+                        disabled={bagGonderiliyor || !personaId || !hedefPersonaId}
                         className="border border-violet-500/30 text-violet-300 px-5 py-2 text-xs uppercase hover:bg-violet-500/10 rounded transition-all shrink-0"
                       >
                         {bagGonderiliyor ? "..." : "Bağ Kur"}
@@ -570,9 +558,11 @@ export default function KisiselArsiv() {
                                 <button onClick={() => bagDurumuGuncelle(bag.id, 'onaylandi')} className="border border-emerald-500/40 text-emerald-400 px-2.5 py-1 text-[9px] uppercase hover:bg-emerald-500/10 transition-colors">Onayla</button>
                                 <button onClick={() => bagDurumuGuncelle(bag.id, 'reddedildi')} className="border border-rose-500/40 text-rose-400 px-2.5 py-1 text-[9px] uppercase hover:bg-rose-500/10 transition-colors">Reddet</button>
                               </div>
+                            ) : durum === 'beklemede' ? (
+                              <button onClick={() => bagDurumuGuncelle(bag.id, 'iptal_edildi')} className="border border-white/20 text-white/60 px-2.5 py-1 text-[9px] uppercase hover:bg-white/10">İptal Et</button>
                             ) : (
                               <span className="text-white/20 text-[8px] tracking-widest uppercase border border-white/5 px-2 py-1 rounded bg-black/20">
-                                {durum === 'onaylandi' ? 'MÜHÜRLENDİ ✓' : 'BEKLEYEN TALEP'}
+                                {durum === 'onaylandi' ? 'MÜHÜRLENDİ ✓' : durum === 'reddedildi' ? 'REDDEDİLDİ' : 'İPTAL EDİLDİ'}
                               </span>
                             )}
                           </div>

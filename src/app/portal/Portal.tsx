@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Stage, useGLTF } from '@react-three/drei'
 import Link from 'next/link'
+import { personaDurumEtiketleri, type PersonaDurumu } from '@/lib/persona'
 import { kullaniciIdDeseni, portalProfilAdresi } from '@/lib/portal-profil'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -190,10 +191,11 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
         .or(`gonderen_id.eq.${hedefId},alici_id.eq.${hedefId}`)
 
       if (baglarData) {
-        const { data: tumKarakterler } = await supabase.from('karakterler').select('kullanici_id, karakter_adi, gorsel_url')
+        const { data: tumKarakterler } = await supabase.from('karakterler').select('id, kullanici_id, karakter_adi, gorsel_url')
         const eslesmisBaglar = baglarData.map(bag => {
           const digerId = bag.gonderen_id === hedefId ? bag.alici_id : bag.gonderen_id
-          const digerKarakter = tumKarakterler?.find(c => c.kullanici_id === digerId)
+          const digerPersonaId = bag.gonderen_id === hedefId ? bag.alici_persona_id : bag.gonderen_persona_id
+          const digerKarakter = tumKarakterler?.find(c => c.id === digerPersonaId)
           return {
             id: bag.id,
             bag_tipi: bag.bag_tipi,
@@ -541,9 +543,14 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
                   karakter.durum === 'tamamlandi' ? 'text-emerald-400/60 border-emerald-400/10 bg-emerald-500/5' : 'text-amber-400/50 border-amber-400/10 bg-amber-500/5'
                 }`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${karakter.durum === 'tamamlandi' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
-                  {karakter.durum === 'tamamlandi' ? 'Hazır' : 'Beklemede'}
+                  {personaDurumEtiketleri[karakter.durum as PersonaDurumu] ?? 'İnceleme bekliyor'}
                 </span>
 
+                {!ziyaret && (
+                  <Link href="/karakter" className="text-fuchsia-400/60 text-xs tracking-widest uppercase hover:text-fuchsia-300">
+                    Persona Başvurusu →
+                  </Link>
+                )}
                 {!ziyaret && profil?.is_admin && (
                   <div className="flex items-center gap-2">
                     {isEditing ? (

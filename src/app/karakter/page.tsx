@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { personaDurumEtiketleri, type PersonaDurumu } from '@/lib/persona'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 
@@ -67,7 +68,9 @@ const sorular = [
   },
 ]
 
-type Mod = 'secim' | 'form' | 'test' | 'bitti'
+type Mod = 'secim' | 'form' | 'test' | 'durum'
+type Basvuru = { id: string; durum: PersonaDurumu; olusturma_yontemi: 'form' | 'test' | null; yeniden_inceleme_istendi: boolean }
+const durumAlanlari = 'id, durum, olusturma_yontemi, yeniden_inceleme_istendi'
 
 export default function KarakterOlustur() {
   const [mod, setMod] = useState<Mod>('secim')
@@ -75,12 +78,16 @@ export default function KarakterOlustur() {
   const [iletisim, setIletisim] = useState<'email' | 'whatsapp'>('email')
   const [telefon, setTelefon] = useState('')
   const [yukleniyor, setYukleniyor] = useState(false)
+  const [basvuru, setBasvuru] = useState<Basvuru | null>(null)
+  const [kullaniciId, setKullaniciId] = useState<string | null>(null)
+  const [baslangic, setBaslangic] = useState(true)
+  const [mesaj, setMesaj] = useState('')
   const router = useRouter()
 
   const [form, setForm] = useState({
     karakter_adi: '',
     tur: '',
-    koken: 'Gaia' as 'Gaia' | 'Kainat',
+    koken: 'Gaia' as string | null,
     koken_hikayesi: '',
     gucler: '',
     zayifliklar: '',
@@ -89,46 +96,88 @@ export default function KarakterOlustur() {
 
   const [testCevaplari, setTestCevaplari] = useState<Record<number, string>>({})
 
-async function kaydet(yontem: 'form' | 'test') {
-  setYukleniyor(true)
-  const supabase = createClient()
-  const { data: { user }, error: userError } = await supabase.auth.getUser()
-  
-  if (!user) {
-    console.error('Kullanıcı bulunamadı:', userError)
-    alert('Oturum açık değil. Lütfen önce giriş yap.')
-    setYukleniyor(false)
-    return
+  useEffect(() => {
+    const supabase = createClient()
+    let aktif = true
+    async function yukle() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!aktif) return
+      if (!user) { router.replace('/giris'); return }
+      const { data, error } = await supabase.from('karakterler')
+        .select(`${durumAlanlari}, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, test_cevaplari, iletisim_tercihi`)
+        .eq('kullanici_id', user.id).maybeSingle()
+      if (!aktif) return
+      if (error) {
+        setMesaj('Persona bilgileri yüklenemedi. Sayfayı yenileyip tekrar dene.')
+      } else {
+        setKullaniciId(user.id)
+        if (data) {
+          setBasvuru(data as Basvuru)
+          setForm({
+            karakter_adi: data.karakter_adi ?? '',
+            tur: data.tur ?? '',
+            koken: data.koken,
+            koken_hikayesi: data.koken_hikayesi ?? '',
+            gucler: data.gucler ?? '',
+            zayifliklar: data.zayifliklar ?? '',
+            motivasyon: data.motivasyon ?? '',
+          })
+          setTestCevaplari(data.test_cevaplari ?? {})
+          setIletisim(data.iletisim_tercihi === 'whatsapp' ? 'whatsapp' : 'email')
+          setMod('durum')
+        }
+      }
+      setBaslangic(false)
+    }
+    void yukle()
+    return () => { aktif = false }
+  }, [router])
+
+  async function kaydet(yontem: 'form' | 'test') {
+    if (!kullaniciId || yukleniyor) return
+    if (yontem === 'form' && !form.karakter_adi.trim()) {
+      setMesaj('Persona adını gir.')
+      return
+    }
+    setYukleniyor(true)
+    setMesaj('')
+    const supabase = createClient()
+    const degerler = {
+      olusturma_yontemi: yontem,
+      iletisim_tercihi: iletisim,
+      ...(iletisim === 'email' ? { telefon: null } : telefon.trim() ? { telefon: telefon.trim() } : {}),
+      ...(yontem === 'form' ? { ...form, karakter_adi: form.karakter_adi.trim() } : { test_cevaplari: testCevaplari }),
+    }
+    try {
+      const sorgu = basvuru
+        ? supabase.from('karakterler').update(degerler).eq('id', basvuru.id)
+        : supabase.from('karakterler').insert({ ...degerler, kullanici_id: kullaniciId })
+      const { data, error } = await sorgu.select(durumAlanlari).single()
+      if (error || !data) {
+        setMesaj(error?.code === '23505' ? 'Bu hesabın zaten bir personası var. Görmek için sayfayı yenile.' : 'Persona kaydedilemedi. Tekrar dene.')
+        return
+      }
+      setBasvuru(data as Basvuru)
+      setTelefon('')
+      setMod('durum')
+    } finally {
+      setYukleniyor(false)
+    }
   }
 
-  const { error } = await supabase.from('karakterler').insert({
-    kullanici_id: user.id,
-    olusturma_yontemi: yontem,
-    iletisim_tercihi: iletisim,
-    telefon: iletisim === 'whatsapp' ? telefon : null,
-    ...(yontem === 'form' ? {
-      karakter_adi: form.karakter_adi,
-      tur: form.tur,
-      koken: form.koken,
-      koken_hikayesi: form.koken_hikayesi,
-      gucler: form.gucler,
-      zayifliklar: form.zayifliklar,
-      motivasyon: form.motivasyon,
-    } : {
-      test_cevaplari: testCevaplari,
-    }),
-  })
-
-  if (error) {
-    console.error('Kayıt hatası:', JSON.stringify(error))
-    alert('Bir hata oluştu: ' + error.message)
-    setYukleniyor(false)
-    return
+  async function yenidenIncelemeIste() {
+    if (!basvuru || basvuru.durum !== 'reddedildi' || basvuru.yeniden_inceleme_istendi || yukleniyor) return
+    setYukleniyor(true)
+    setMesaj('')
+    try {
+      const { data, error } = await createClient().from('karakterler').update({ yeniden_inceleme_istendi: true })
+        .eq('id', basvuru.id).eq('durum', 'reddedildi').select(durumAlanlari).single()
+      if (error || !data) setMesaj('İnceleme talebi kaydedilemedi. Sayfayı yenileyip tekrar dene.')
+      else setBasvuru(data as Basvuru)
+    } finally {
+      setYukleniyor(false)
+    }
   }
-
-  setYukleniyor(false)
-  setMod('bitti')
-}
 
   const inputClass = 'w-full bg-transparent border border-white/20 text-white px-4 py-3 text-sm tracking-wider placeholder-white/20 focus:outline-none focus:border-white/40 resize-none'
   const labelClass = 'text-white/40 text-xs tracking-widest uppercase'
@@ -149,7 +198,9 @@ async function kaydet(yontem: 'form' | 'test') {
         </div>
 
         {/* SEÇIM EKRANI */}
-        {mod === 'secim' && (
+        {mesaj && <p role="status" className="text-white/60 text-sm text-center">{mesaj}</p>}
+        {baslangic && <p role="status" className="text-white/40 text-sm text-center">Persona yükleniyor…</p>}
+        {mod === 'secim' && !baslangic && kullaniciId && (
           <div className="flex flex-col gap-6">
             <p className="text-white/40 text-sm tracking-wider text-center">
               Karakterini nasıl oluşturmak istiyorsun?
@@ -227,7 +278,7 @@ async function kaydet(yontem: 'form' | 'test') {
                 ))}
               </div>
               {iletisim === 'whatsapp' && (
-                <input className={inputClass} placeholder="Telefon numarası (örn: +90 555 000 00 00)" value={telefon} onChange={e => setTelefon(e.target.value)} />
+                <input className={inputClass} placeholder={basvuru ? 'Yeni telefon (değiştirmek istersen)' : 'Telefon numarası (örn: +90 555 000 00 00)'} value={telefon} onChange={e => setTelefon(e.target.value)} />
               )}
             </div>
 
@@ -299,7 +350,7 @@ async function kaydet(yontem: 'form' | 'test') {
                 ))}
               </div>
               {iletisim === 'whatsapp' && (
-                <input className={inputClass} placeholder="+90 555 000 00 00" value={telefon} onChange={e => setTelefon(e.target.value)} />
+                <input className={inputClass} placeholder={basvuru ? 'Yeni telefon (değiştirmek istersen)' : '+90 555 000 00 00'} value={telefon} onChange={e => setTelefon(e.target.value)} />
               )}
             </div>
             <button onClick={() => kaydet('test')} disabled={yukleniyor}
@@ -309,21 +360,17 @@ async function kaydet(yontem: 'form' | 'test') {
           </div>
         )}
 
-        {/* BİTTİ */}
-        {mod === 'bitti' && (
+        {mod === 'durum' && basvuru && (
           <div className="flex flex-col items-center gap-8 text-center">
-            <div className="w-16 h-16 border border-white/20 flex items-center justify-center text-3xl">
-              ✦
-            </div>
-            <div className="flex flex-col gap-3">
-              <h2 className="text-white text-xl tracking-widest uppercase">Çağrın Alındı</h2>
-              <p className="text-white/40 text-sm tracking-wider leading-relaxed">
-                Theia Kabilesi varlığını inceliyor.<br />
-                {iletisim === 'email'
-                  ? 'Karakterin hazırlandığında e-posta adresine haber göndereceğiz.'
-                  : 'Karakterin hazırlandığında WhatsApp\'tan seni bulacağız.'}
-              </p>
-            </div>
+            <div className="w-16 h-16 border border-white/20 flex items-center justify-center text-3xl">✦</div>
+            <h2 className="text-white text-xl tracking-widest uppercase">{personaDurumEtiketleri[basvuru.durum]}</h2>
+            {basvuru.yeniden_inceleme_istendi && <p role="status" className="text-white/60 text-sm">Yeniden inceleme talebin yöneticiye iletildi.</p>}
+            <button onClick={() => { setMesaj(''); setAdim(0); setMod(basvuru.olusturma_yontemi === 'test' ? 'test' : 'form') }}
+              className="border border-white/20 text-white/60 px-8 py-3 text-xs tracking-widest uppercase">Personayı Düzenle</button>
+            {basvuru.durum === 'reddedildi' && !basvuru.yeniden_inceleme_istendi && (
+              <button onClick={yenidenIncelemeIste} disabled={yukleniyor}
+                className="border border-white/20 text-white/60 px-8 py-3 text-xs tracking-widest uppercase">Yeniden İnceleme İste</button>
+            )}
             <button onClick={() => router.push('/')}
               className="border border-white/20 text-white/40 px-8 py-3 text-xs tracking-widest uppercase hover:text-white/60 hover:border-white/40 transition-all">
               Ana Geçide Dön
