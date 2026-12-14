@@ -4,6 +4,14 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 
+const profilHatasi = 'Profil bilgileri yüklenemedi. Lütfen tekrar dene.'
+
+async function girisHedefi(supabase: ReturnType<typeof createClient>, kullaniciId: string) {
+  const { data, error } = await supabase.from('profiles').select('rol').eq('id', kullaniciId).single()
+  if (error || !data) return null
+  return data.rol === 'aday' ? '/karakter' : '/portal'
+}
+
 export default function Giris() {
   const [email, setEmail] = useState('')
   const [sifre, setSifre] = useState('')
@@ -14,23 +22,18 @@ export default function Giris() {
 
   useEffect(() => {
     const supabase = createClient()
+    let aktif = true
     const checkUser = async () => {
       const { data: { user } } = await supabase.auth.getUser()
-      if (user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('rol')
-          .eq('id', user.id)
-          .single()
+      if (!aktif || !user) return
 
-        if (profile?.rol === 'aday') {
-          router.push('/karakter')
-        } else {
-          router.push('/portal')
-        }
-      }
+      const hedef = await girisHedefi(supabase, user.id)
+      if (!aktif) return
+      if (hedef) router.push(hedef)
+      else setMesaj(profilHatasi)
     }
     checkUser()
+    return () => { aktif = false }
   }, [router])
 
   async function handleSubmit() {
@@ -51,17 +54,13 @@ else {
 }
     } else {
       const { data: { user }, error } = await supabase.auth.signInWithPassword({ email, password: sifre })
-      if (error) setMesaj(error.message)
-else if (user) {
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('rol')
-    .eq('id', user.id)
-    .single()
-  
-  if (profile?.rol === 'aday') router.push('/karakter')
-  else router.push('/portal')
-}
+      if (error) {
+        setMesaj(error.message)
+      } else if (user) {
+        const hedef = await girisHedefi(supabase, user.id)
+        if (hedef) router.push(hedef)
+        else setMesaj(profilHatasi)
+      }
     }
 
     setYukleniyor(false)
