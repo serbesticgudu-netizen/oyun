@@ -13,7 +13,7 @@ Uygulamanın sabit görselleri `public/theia/ui/` altında. Uygulamadaki URL kar
 | `ornaments/dividers` | SVG veya WebP, alfa | SVG için viewBox, raster için 640×64 veya 1280×128 | 70 KB |
 | `textures/marble`, `textures/dark-stone` | WebP, opak | Dikişsiz 512×512 veya 1024×1024 | 150 KB |
 | `backgrounds/aegean` | AVIF, gerektiğinde WebP, opak | Mobil 720×1280, masaüstü 1920×1080, geniş 2560×1440 | 250 KB, 450 KB, 650 KB |
-| `icons/sections` | SVG, şeffaf zemin | `viewBox="0 0 24 24"` | 12 KB |
+| `icons/sections` | SVG, şeffaf zemin | `viewBox="0 0 32 32"` | 12 KB |
 
 Boyutlar yerleşim hedefidir. Farklı sanat oranları için dosyayı esnetme. Son kullanım boyutunda ayrıntıyı ve okunabilirliği kontrol et. Bütçeler sıkıştırılmış teslim dosyasına aittir.
 
