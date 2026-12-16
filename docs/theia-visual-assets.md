@@ -31,3 +31,11 @@ Boyutlar yerleşim hedefidir. Farklı sanat oranları için dosyayı esnetme. So
 2. Tema dosyasını pilot başladığında içe aktar. `data-theia-theme="portal"` kapsamını Portal kökünde etkinleştir. Renk ve tipografi değerleri ilk taslaktır.
 3. Portal bileşenlerine statik varlık yollarını bağla. Arka planda ekrana uygun tek kadraj seç. Anlamlı görsellere alternatif metin ve boyut, dekorlara boş alternatif metin veya CSS arka planı ver.
 4. Aynı yerleşimi kendi Portal’ında ve ziyaret edilen profilde kontrol et. Küçük ekran, klavye odağı, eksik görsel ve yavaş bağlantıyı doğrula. Mevcut görseller pilot doğrulanana kadar geçerli kalır.
+
+## Gelecekteki persona görsel standardı
+
+| Görsel | En-boy oranı | Çözünürlük | Kadraj ve zemin |
+| --- | --- | --- | --- |
+| Kimlik portresi | 1:1 | 1024 × 1024 | Dairesel kimlik çerçevesine uygun kare kadraj |
+| Portal portresi | 4:5 | 1600 × 2000 | Belden yukarı, şeffaf zemin |
+| Tam boy persona | 2:3 | 1600 × 2400 | Ayakta, şeffaf zemin |
