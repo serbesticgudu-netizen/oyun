@@ -19,27 +19,28 @@
 }
 
 .theia-portal-v2 .theia-masthead {
+  isolation: isolate;
   z-index: 2;
   border-top: 0;
   border-bottom: 1px solid #a47a4c;
-  background: linear-gradient(90deg,#221a15b3,#11161cf5 35%,#11161cf5 65%,#221a15b3), var(--theia-fresco) center 49% / min(100vw, 1440px) auto;
-  box-shadow: 0 5px 15px #0005;
+  background: linear-gradient(90deg,#221a15a3,#11161cbd 38%,#11161cbd 62%,#221a15a3), var(--theia-fresco) center 49% / min(100vw, 1440px) auto;
+  box-shadow: 0 4px 14px #0005;
+  overflow: clip;
 }
-.theia-portal-v2 .theia-masthead-line { position: relative; isolation: isolate; min-height: 75px; }
-.theia-portal-v2 .theia-masthead-line::before {
-  content: "";
-  pointer-events: none;
+.theia-portal-v2 .theia-masthead-line { position: relative; min-height: 75px; }
+.theia-header-arch {
   position: absolute;
   z-index: -1;
-  inset: 0 20% -3px;
-  background: url('/theia/ui/architecture/arches/ust-baslik-acik-kemer-780w.webp') center bottom / auto 100% no-repeat;
-  opacity: .86;
+  inset: 0;
+  pointer-events: none;
+  background: url('/theia/ui/architecture/arches/ust-baslik-acik-kemer-780w.webp') center top / min(59vw, 70rem) auto no-repeat;
+  filter: drop-shadow(0 3px 5px #100c08a8);
 }
-.theia-portal-v2 .theia-brand { font: 500 clamp(2.35rem,3.3vw,3rem)/1 var(--theia-font-brand); color: #f4d59b; text-shadow: 0 2px 3px #100b08; }
+.theia-portal-v2 .theia-brand { font: 500 clamp(2.35rem,3.3vw,3rem)/1 var(--theia-font-brand); color: #f4d59b; text-shadow: 0 2px 3px #100b08; padding-top: .35rem; }
 .theia-portal-v2 .theia-brand::before { width: 2.5rem; height: .42rem; border-top: 2px solid #f7ca7a; filter: drop-shadow(0 0 4px #db9a51); margin-bottom: .03rem; }
 .theia-portal-v2 .theia-top-nav {
   font: .9rem var(--theia-font-ui);
-  background: linear-gradient(90deg, #10151bea, #271b17, #10151bea);
+  background: linear-gradient(90deg, #10151bdf, #271b17c9, #10151bdf);
   border-bottom: 2px solid #6d4c34;
 }
 .theia-portal-v2 .theia-top-nav a { padding-block: .5rem; }
@@ -50,7 +51,7 @@
   pointer-events: none;
   left: 0;
   top: 0;
-  width: clamp(6rem,19vw,17rem);
+  width: clamp(6rem,18vw,17rem);
   aspect-ratio: 1.94;
   background: url('/theia/ui/ornaments/botanical/begonvil-dali-560w.webp') left top / contain no-repeat;
   filter: drop-shadow(0 2px 4px #171012);
@@ -60,7 +61,20 @@
   gap: clamp(.5rem,1.13vw,1.25rem);
   padding: clamp(.65rem,1.15vw,1.25rem);
   padding-bottom: 1.4rem;
-  background: linear-gradient(0deg,#19141066,#20191238), var(--theia-frieze) bottom / min(1320px,100vw) 1.05rem repeat-x;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 20%,#73523a39, #0f14192e 68%), var(--theia-obsidian) center / 560px;
+}
+.theia-portal-v2 .theia-chambers::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: auto 0 0;
+  height: 1.2rem;
+  border-top: 1px solid #9f7851;
+  background: linear-gradient(#1b150d66,#1b150d22 45%,#211b16bf), var(--theia-frieze) 50% 56% / min(80rem,100vw) auto repeat-x;
+  box-shadow: 0 -3px 0 #12151582;
+
 }
 .theia-portal-v2 .theia-identity {
   display: flex;
@@ -78,7 +92,7 @@
   box-shadow: none;
   border-radius: 0;
   background: none;
-  width: clamp(5.8rem,9vw,9rem);
+  width: min(75%, clamp(7rem, min(11.7vw, 20dvh), 11.7rem));
   overflow: visible;
 }
 .theia-portal-v2 .theia-avatar-large img {
@@ -87,7 +101,7 @@
   width: 78%;
   height: 78%;
   object-fit: cover;
-  object-position: center 18%;
+  object-position: center 34%;
   border-radius: 50%;
 }
 .theia-portal-v2 .theia-avatar-large::after {
@@ -105,28 +119,44 @@
   border-color: #cf9d5e;
 }
 .theia-rail-fresco {
-  flex: 1 0 3.6rem;
-  margin: .15rem .05rem 0;
-  max-height: 10rem;
-  border-top: 1px solid #8a663d80;
-  background: linear-gradient(#10192370,#1019232c), url('/theia/ui/textures/frescoes/minos-palmet-navigasyon-freski-330w.webp') center 73% / cover no-repeat;
+  flex: 1 0 2.6rem;
+  margin: -.05rem .05rem 0;
+  max-height: 8.5rem;
+  pointer-events: none;
+  background: url('/theia/ui/textures/frescoes/minos-palmet-navigasyon-freski-330w.webp') center 73% / cover no-repeat;
+  mask-image: radial-gradient(ellipse 57% 62% at 50% 59%, #000 32%, transparent 93%);
+  mix-blend-mode: screen;
+  opacity: .76;
 }
 .theia-portal-v2 .theia-center { gap: .5rem; }
 .theia-portal-v2 .theia-stage {
   container-type: size;
   isolation: isolate;
-  display: grid;
-  place-items: end center;
+  position: relative;
+  overflow: clip;
   min-height: 18rem;
   padding: 0;
-  border: 1px solid #967049;
-  box-shadow: inset 0 0 2rem #1119;
-  background: radial-gradient(ellipse at 50% 45%,#472e1945,#10161b 90%), var(--theia-fresco) center / auto 100% no-repeat, var(--theia-indigo) center / 520px;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+.theia-portal-v2 .theia-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(0deg,#191916a8,#241d1570 55%,#151918a8), var(--theia-fresco) center / cover no-repeat;
+  mask-image: radial-gradient(ellipse 68% 74% at 50% 48%, #000 38%, transparent 100%);
 }
 .theia-stage-opening {
-  height: 100%;
-  width: min(100%, 146cqh);
-  position: relative;
+  --theia-arch-width: min(92cqw, 210cqh);
+  position: absolute;
+  z-index: 1;
+  width: var(--theia-arch-width);
+  aspect-ratio: 960 / 686;
+  top: max(0px, calc(100cqh - var(--theia-arch-width) * .714583));
+  left: 50%;
+  transform: translateX(-50%);
   isolation: isolate;
 }
 .theia-stage-arch {
@@ -134,25 +164,52 @@
   z-index: 2;
   inset: 0;
   pointer-events: none;
-  background: url('/theia/ui/architecture/arches/anitsal-ana-kemer-960w.webp') center bottom / contain no-repeat;
+  background: url('/theia/ui/architecture/arches/anitsal-ana-kemer-960w.webp') center top / contain no-repeat;
   filter: drop-shadow(0 2px 3px #120a06a0);
 }
 .theia-portal-v2 .theia-stage-view {
   position: absolute;
-  inset: 7% 10% 2%;
-  border: none;
-  border-radius: 48% 48% 0 0 / 43% 43% 0 0;
+  inset: 0;
+  border: 0;
+  border-radius: 0;
   min-height: 0;
   height: auto;
+  clip-path: polygon(50% 15%, 62% 17%, 72% 24%, 78% 34%, 81% 43%, 82% 58%, 82% 100%, 18% 100%, 18% 58%, 19% 43%, 22% 34%, 28% 24%, 38% 17%);
 }
-.theia-portal-v2 .theia-stage-view::after { background: linear-gradient(0deg,#24170fbc,transparent 20%); }
-.theia-portal-v2 .theia-stage-portrait { inset: 6% 3% 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.theia-portal-v2 .theia-stage-portrait img { object-fit: contain; object-position: center top; }
-.theia-portal-v2 .theia-stage-portrait img[data-portrait="true"] { transform: scale(1.09); transform-origin: center top; }
-.theia-portal-v2 .theia-stage-caption { font-weight: 600; }
-.theia-stage-vase, .theia-stage-olive { pointer-events: none; position: absolute; z-index: 3; filter: drop-shadow(0 4px 4px #120a0677); }
-.theia-stage-vase { bottom: 0; left: 2%; width: min(10%,6.8rem); height: 43%; background: url('/theia/ui/ornaments/objects/minos-boga-amforasi-230w.webp') center bottom / contain no-repeat; }
-.theia-stage-olive { top: 0; right: 0; width: min(24%,12rem); height: 28%; background: url('/theia/ui/ornaments/botanical/zeytin-dali-410w.webp') right top / contain no-repeat; }
+.theia-portal-v2 .theia-stage-view::after {
+  top: auto;
+  bottom: max(0px, calc(100% - 100cqh));
+  height: 1.9rem;
+  background: linear-gradient(0deg,#362312bf,transparent);
+}
+.theia-portal-v2 .theia-stage-portrait {
+  --theia-portrait-top: max(17%, 22cqh);
+  inset: var(--theia-portrait-top) 17% auto;
+  height: calc(min(100%, 100cqh) - var(--theia-portrait-top));
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  z-index: 3;
+}
+.theia-portal-v2 .theia-stage-portrait img { object-fit: contain; object-position: center bottom; }
+.theia-portal-v2 .theia-stage-caption {
+  bottom: calc(max(0px, 100% - 100cqh) + .5rem);
+  z-index: 4;
+  font-weight: 600;
+}
+.theia-portal-v2 .theia-stage::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 0;
+  height: 4px;
+  pointer-events: none;
+  background: linear-gradient(#a57e54,#514331 48%,#1a1815);
+}
+.theia-stage-vase, .theia-stage-olive { pointer-events: none; position: absolute; filter: drop-shadow(0 4px 4px #120a0677); }
+.theia-stage-vase { z-index: 2; bottom: 0; left: 1%; width: min(9%,5.6rem); height: 34%; background: url('/theia/ui/ornaments/objects/minos-boga-amforasi-230w.webp') center bottom / contain no-repeat; }
+.theia-stage-olive { top: -3%; right: -1%; width: min(19%,10rem); height: 26%; background: url('/theia/ui/ornaments/botanical/zeytin-dali-410w.webp') right top / contain no-repeat; }
 .theia-portal-v2 .theia-panel { background: linear-gradient(110deg,#e8d7b8e8,#f4e6cadc), var(--theia-marble) center / 460px; border-color: #b07d49; }
 .theia-portal-v2 .theia-panel-heading { background: linear-gradient(95deg,#2e271ec9,#0f1419eb), var(--theia-obsidian) center / 360px; }
 .theia-portal-v2 .theia-panel-heading h2 { font: 600 clamp(1.2rem,1.6vw,1.5rem)/1.02 var(--theia-font-display); }
@@ -220,13 +277,19 @@
 @media (max-width: 767px) {
   .theia-portal-v2 .theia-masthead { background: linear-gradient(#202429,#0f1419); }
   .theia-portal-v2 .theia-masthead-line { min-height: 0; padding-block: .55rem; }
-  .theia-portal-v2 .theia-masthead-line::before, .theia-header-bougainvillea,
+  .theia-header-arch, .theia-header-bougainvillea,
   .theia-stage-vase, .theia-stage-olive { display: none; }
   .theia-portal-v2 .theia-masthead-line .theia-header-actions { justify-self: center; }
   .theia-portal-v2 .theia-identity h1 { font-size: 1.65rem; }
-  .theia-portal-v2 .theia-avatar-large { width: 4.4rem; }
+  .theia-portal-v2 .theia-avatar-large { width: 5.35rem; }
   .theia-stage-arch { background-image: url('/theia/ui/architecture/arches/anitsal-ana-kemer-510w.webp'); }
-  .theia-portal-v2 .theia-stage { min-height: 0; height: clamp(16rem,73vw,24rem); background: linear-gradient(130deg,#302922,var(--theia-obsidyen)); }
+  .theia-portal-v2 .theia-stage {
+    min-height: 0;
+    height: clamp(16rem, 71vw, 24rem);
+    background: radial-gradient(ellipse at bottom,#33251f9c,transparent 75%);
+  }
+  .theia-portal-v2 .theia-stage::before, .theia-portal-v2 .theia-chambers::after { display: none; }
+  .theia-stage-opening { --theia-arch-width: min(100cqw, 150cqh); }
   .theia-portal-v2 .theia-chambers { background: none; }
   .theia-portal-v2 .theia-quick a { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .theia-portal-v2 .theia-quick img { width: 2rem; }

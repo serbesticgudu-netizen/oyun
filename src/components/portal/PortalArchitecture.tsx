@@ -24,17 +24,13 @@ export function PortalStage({ portrait, name }: { portrait?: string | null; name
       <div className="theia-stage-opening">
         <div className="theia-stage-view">
           <div className="theia-scenery" aria-hidden="true" />
-          <div className="theia-stage-portrait">
-            <PersonaImage fill sizes="(max-width: 767px) 80vw, 38vw" path={portrait} alt={name ?? ''}
-              fallback={<div className="theia-stage-seal" aria-hidden="true"><TheiaIcon name="persona" /></div>}
-              onLoad={event => {
-                const image = event.currentTarget
-                image.dataset.portrait = String(image.naturalHeight > image.naturalWidth * 1.18)
-              }}
-            />
-          </div>
-          <div className="theia-stage-caption">{name || <Link href="/karakter">Karakterini oluştur →</Link>}</div>
         </div>
+        <div className="theia-stage-portrait">
+          <PersonaImage fill sizes="(max-width: 767px) 80vw, 38vw" path={portrait} alt={name ?? ''}
+            fallback={<div className="theia-stage-seal" aria-hidden="true"><TheiaIcon name="persona" /></div>}
+          />
+        </div>
+        {!name && <div className="theia-stage-caption"><Link href="/karakter">Karakterini oluştur →</Link></div>}
         <span className="theia-stage-arch" aria-hidden="true" />
       </div>
       <span className="theia-stage-vase" aria-hidden="true" />
