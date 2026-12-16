@@ -162,7 +162,7 @@
 .theia-stage-column-left { left: .2rem; }
 .theia-stage-column-right { right: .2rem; transform: scaleX(-1); }
 .theia-stage-portrait { position: absolute; inset: 9% 20% 5%; border: 2px solid #c79a6e; border-radius: 46% 46% 14% 14% / 35% 35% 8% 8%; overflow: hidden; background: #251b172d; box-shadow: 0 8px 25px #1e110bd0; }
-.theia-stage-portrait img { object-fit: cover; object-position: center 25%; }
+.theia-stage-portrait img { object-fit: contain; object-position: center bottom; }
 .theia-stage-seal { display: grid; place-items: center; position: absolute; top: 22%; bottom: 22%; left: 50%; transform: translateX(-50%); aspect-ratio: 1; border-radius: 50%; border: 4px double #deb582b5; background: radial-gradient(#291e1d1f,#311e18a8); color: #d9ac76; box-shadow: 0 0 0 6px #3a271a52, inset 0 0 18px #f6bc781e; font-size: clamp(2.5rem, 5vw, 6rem); }
 .theia-stage-caption { position: absolute; z-index: 1; bottom: .5rem; inset-inline: .6rem; color: #fff0cf; text-align: center; font: normal clamp(1.05rem, 1.45vw, 1.6rem)/1.15 var(--theia-font-display); text-shadow: 0 1px 3px #000, 0 2px 8px #000; }
 
