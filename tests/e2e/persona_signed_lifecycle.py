@@ -20,8 +20,9 @@ def main():
     parser.add_argument("accounts", type=Path)
     parser.add_argument("--base-url", default="http://127.0.0.1:3101")
     parser.add_argument("--wall-clock", action="store_true")
+    parser.add_argument("--account-index", type=int, default=0)
     args = parser.parse_args()
-    account = json.loads(args.accounts.read_text())[0]
+    account = json.loads(args.accounts.read_text())[args.account_index]
     base = args.base_url
     proxy = os.getenv("HTTPS_PROXY")
 

@@ -48,6 +48,38 @@ def security(page, credentials, admin=False):
     assert not anonymous.ok
 
 
+def verify_application_form(page, base):
+    form_write = []
+    editing = True
+    columns = {"id": CAELITH, "durum": "beklemede", "olusturma_yontemi": "form", "yeniden_inceleme_istendi": False}
+
+    def route_form(route):
+        method = route.request.method
+        if method in ("POST", "PATCH"):
+            form_write.append((method, route.request.post_data_json))
+            route.fulfill(status=200, json=columns)
+        elif editing:
+            route.fulfill(json={**columns, "karakter_adi": "Deneme personası"})
+        else:
+            route.fulfill(body="null", content_type="application/json")
+
+    match = "**/rest/v1/karakterler?*"
+    page.route(match, route_form)
+    for editing in (True, False):
+        page.goto(base + "/karakter")
+        entry = "Personayı Düzenle" if editing else "Kendim Yazayım"
+        page.get_by_role("button", name=entry, exact=editing).click()
+        page.get_by_placeholder("Varlığının adı...").fill("Deneme personası")
+        page.get_by_role("button", name="Varlığımı Kaydet", exact=True).click()
+        expect(page.get_by_role("button", name="Personayı Düzenle", exact=True)).to_be_visible()
+        method, payload = form_write[-1]
+        assert method == ("PATCH" if editing else "POST")
+        assert payload["karakter_adi"] == "Deneme personası"
+        assert not any("portre" in field or "gorsel" in field for field in payload)
+    page.unroute(match, route_form)
+    print("PASS persona application and editing form payloads without live writes", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("accounts", type=Path)
@@ -138,6 +170,7 @@ def main():
         identity.locator("xpath=ancestor::form").get_by_role("button", name="Kaydet").click()
         expect(admin.get_by_text(re.compile("Beklenen oran 1:1"))).to_be_visible(timeout=20000)
         print("PASS admin editor, ratio validation and private Storage/role checks", flush=True)
+        verify_application_form(page, args.base_url)
 
 
 if __name__ == "__main__":
