@@ -1,6 +1,8 @@
 'use client'
 
 import Image from 'next/image'
+import PersonaImage from '@/components/persona/PersonaImage'
+import type { PersonaPortraits } from '@/lib/persona-portrait'
 import '@/styles/theme.css'
 import '@/styles/portal-v2.css'
 import { PortalMedallion, PortalQuickAccess, PortalShell, PortalStage } from '@/components/portal/PortalArchitecture'
@@ -30,10 +32,10 @@ const CharacterBust = dynamic(() => import('@/components/CharacterBust'), {
 })
 
 type Profil = { rol?: string; is_admin?: boolean; yildiz_tozu: number }
-type Karakter = {
+type Karakter = PersonaPortraits & {
   id: string; kullanici_id: string; karakter_adi: string; tur: string; koken: string
   koken_hikayesi: string; gucler: string; zayifliklar: string
-  motivasyon: string; durum: string; gorsel_url: string
+  motivasyon: string; durum: string
 }
 
 type Bag = {
@@ -41,6 +43,7 @@ type Bag = {
   bag_tipi: 'muttefik' | 'es' | 'ikiz_ruh' | 'koruyucu' | 'dusman'
   diger_karakter_adi: string
   diger_gorsel_url: string | null
+  diger_kimlik_portresi: string | null
   profil_adresi: string
 }
 
@@ -80,7 +83,7 @@ const MarkdownComponents = {
 
 const EquipmentPreview = dynamic(() => import('@/components/portal/PortalEquipmentPreview'), { ssr: false })
 
-const profilKarakterAlanlari = 'id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, durum, gorsel_url'
+const profilKarakterAlanlari = 'id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, durum, gorsel_url, kimlik_portresi_url, portal_portresi_url'
 
 export default function Portal({ profilAdi, profilId }: { profilAdi?: string; profilId?: string }) {
   const ziyaret = profilAdi !== undefined
@@ -161,7 +164,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
         .or(`gonderen_id.eq.${hedefId},alici_id.eq.${hedefId}`)
 
       if (baglarData) {
-        const { data: tumKarakterler } = await supabase.from('karakterler').select('id, kullanici_id, karakter_adi, gorsel_url')
+        const { data: tumKarakterler } = await supabase.from('karakterler').select('id, kullanici_id, karakter_adi, gorsel_url, kimlik_portresi_url')
         const eslesmisBaglar = baglarData.map(bag => {
           const digerId = bag.gonderen_id === hedefId ? bag.alici_id : bag.gonderen_id
           const digerPersonaId = bag.gonderen_id === hedefId ? bag.alici_persona_id : bag.gonderen_persona_id
@@ -171,6 +174,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
             bag_tipi: bag.bag_tipi,
             diger_karakter_adi: digerKarakter?.karakter_adi ?? "Kabile Dostu",
             diger_gorsel_url: digerKarakter?.gorsel_url ?? null,
+            diger_kimlik_portresi: digerKarakter?.kimlik_portresi_url ?? null,
             profil_adresi: portalProfilAdresi(digerId, digerKarakter?.karakter_adi, tumKarakterler ?? [])
           }
         })
@@ -296,7 +300,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
         <aside className="theia-identity theia-scroll" aria-label="Persona ve kişisel navigasyon">
           <div className="theia-identity-content">
             {ziyaret && <Link href="/portal" className="theia-return">← Portal’a dön</Link>}
-            <PortalMedallion portrait={karakter?.gorsel_url} />
+            <PortalMedallion portrait={karakter?.kimlik_portresi_url} legacy={karakter?.gorsel_url} />
             <h1>{karakter ? personaAdi : 'Persona'}</h1>
             {karakter && <p className="theia-identity-meta">{[karakter.tur, karakter.koken].filter(Boolean).join(' · ')}</p>}
             {karakter && <p className="theia-identity-status">{personaDurumEtiketleri[karakter.durum as PersonaDurumu] ?? 'İnceleme bekliyor'}</p>}
@@ -307,7 +311,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
         </aside>
 
         <div className="theia-center">
-          <PortalStage portrait={karakter?.gorsel_url} name={karakter ? personaAdi : undefined} />
+          <PortalStage portrait={karakter?.portal_portresi_url} legacy={karakter?.gorsel_url} name={karakter ? personaAdi : undefined} />
 
           {karakter && (
             <div className="theia-story">
@@ -345,9 +349,8 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
               {muhurler.map(bag => (
                 <li key={bag.id}>
                   <Link href={bag.profil_adresi}>
-                    <span className="theia-avatar">{bag.diger_gorsel_url
-                      ? <Image unoptimized width={48} height={48} loading="lazy" src={bag.diger_gorsel_url} alt="" />
-                      : <TheiaIcon name="persona" />}</span>
+                    <span className="theia-avatar"><PersonaImage width={48} height={48} loading="lazy"
+                      path={bag.diger_kimlik_portresi} legacy={bag.diger_gorsel_url} alt="" fallback={<TheiaIcon name="persona" />} /></span>
                     <span><strong>{bag.diger_karakter_adi}</strong><small>{bagUnvanlari[bag.bag_tipi]}</small></span>
                     <span aria-hidden="true">›</span>
                   </Link>

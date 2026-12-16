@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import PersonaImage from '@/components/persona/PersonaImage'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { TheiaIcon } from '@/components/ui/TheiaPanel'
@@ -9,30 +10,29 @@ export function PortalShell({ children, fontClass }: { children: ReactNode; font
   return <div data-theia-theme="portal" className={`theia-portal theia-portal-v2 ${fontClass}`}>{children}</div>
 }
 
-export function PortalMedallion({ portrait }: { portrait?: string | null }) {
+export function PortalMedallion({ portrait, legacy }: { portrait?: string | null; legacy?: string | null }) {
   return (
     <div className="theia-avatar theia-avatar-large">
-      {portrait ? <Image unoptimized width={160} height={160} src={portrait} alt="" /> : <TheiaIcon name="persona" />}
+      <PersonaImage width={160} height={160} path={portrait} legacy={legacy} alt="" fallback={<TheiaIcon name="persona" />} />
     </div>
   )
 }
 
-export function PortalStage({ portrait, name }: { portrait?: string | null; name?: string }) {
+export function PortalStage({ portrait, legacy, name }: { portrait?: string | null; legacy?: string | null; name?: string }) {
   return (
     <section className="theia-stage" aria-label="Persona görünümü">
       <div className="theia-stage-opening">
         <div className="theia-stage-view">
           <div className="theia-scenery" aria-hidden="true" />
-          {portrait && name ? (
-            <div className="theia-stage-portrait">
-              <Image unoptimized fill sizes="(max-width: 767px) 80vw, 38vw" src={portrait} alt={name}
-                onLoad={event => {
-                  const image = event.currentTarget
-                  image.dataset.portrait = String(image.naturalHeight > image.naturalWidth * 1.18)
-                }}
-              />
-            </div>
-          ) : <div className="theia-stage-seal" aria-hidden="true"><TheiaIcon name="persona" /></div>}
+          <div className="theia-stage-portrait">
+            <PersonaImage fill sizes="(max-width: 767px) 80vw, 38vw" path={portrait} legacy={legacy} alt={name ?? ''}
+              fallback={<div className="theia-stage-seal" aria-hidden="true"><TheiaIcon name="persona" /></div>}
+              onLoad={event => {
+                const image = event.currentTarget
+                image.dataset.portrait = String(image.naturalHeight > image.naturalWidth * 1.18)
+              }}
+            />
+          </div>
           <div className="theia-stage-caption">{name || <Link href="/karakter">Karakterini oluştur →</Link>}</div>
         </div>
         <span className="theia-stage-arch" aria-hidden="true" />

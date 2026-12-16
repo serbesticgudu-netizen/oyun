@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import PersonaImage from '@/components/persona/PersonaImage'
 
 import { useEffect, useState, useMemo, Suspense } from 'react'
 import { createClient } from '@/lib/supabase'
@@ -47,7 +48,8 @@ type Bag = {
   alici_persona_id: string
   durum: 'beklemede' | 'onaylandi' | 'reddedildi' | 'iptal_edildi'
   diger_karakter_adi?: string      
-  diger_gorsel_url?: string | null 
+  diger_gorsel_url?: string | null
+  diger_kimlik_portresi?: string | null
 }
 
 type EnvanterItem = {
@@ -119,7 +121,7 @@ export default function KisiselArsiv() {
   const [aktifGorevler, setAktifGorevler] = useState<Gorev[]>([])
   const [tamamlananGorevler, setTamamlananGorevler] = useState<Gorev[]>([])
   const [profil, setProfil] = useState<Profil | null>(null)
-  const [aktifKabileUyeleri, setAktifKabileUyeleri] = useState<{ id: string; karakter_adi: string; gorsel_url: string | null }[]>([])
+  const [aktifKabileUyeleri, setAktifKabileUyeleri] = useState<{ id: string; karakter_adi: string; gorsel_url: string | null; kimlik_portresi_url: string | null }[]>([])
   const [personaId, setPersonaId] = useState<string | null>(null)
   const [envanterEsyalari, setEnvanterEsyalari] = useState<EnvanterItem[]>([])
   
@@ -162,7 +164,7 @@ export default function KisiselArsiv() {
       if (baglarData) {
         const { data: tumKarakterler } = await supabase
           .from('karakterler')
-          .select('id, karakter_adi, gorsel_url')
+          .select('id, karakter_adi, gorsel_url, kimlik_portresi_url')
 
         const zenginlestirilmisBaglar = baglarData.map(bag => {
           const digerId = bag.gonderen_id === user.id ? bag.alici_persona_id : bag.gonderen_persona_id
@@ -171,7 +173,8 @@ export default function KisiselArsiv() {
           return {
             ...bag,
             diger_karakter_adi: digerKarakter?.karakter_adi ?? "Bilinmeyen Varlık",
-            diger_gorsel_url: digerKarakter?.gorsel_url ?? null
+            diger_gorsel_url: digerKarakter?.gorsel_url ?? null,
+            diger_kimlik_portresi: digerKarakter?.kimlik_portresi_url ?? null
           }
         })
         setBaglar(zenginlestirilmisBaglar as Bag[])
@@ -215,7 +218,7 @@ export default function KisiselArsiv() {
       // 4. BAĞ KURMA LİSTESİ İÇİN AKTİF ÜYELERİ ÇEK
       const [{ data: kendiPersonasi }, { data: uyeler }] = await Promise.all([
         supabase.from('karakterler').select('id').eq('kullanici_id', user.id).maybeSingle(),
-        supabase.from('karakterler').select('id, karakter_adi, gorsel_url')
+        supabase.from('karakterler').select('id, karakter_adi, gorsel_url, kimlik_portresi_url')
           .eq('durum', 'tamamlandi').neq('kullanici_id', user.id).order('karakter_adi'),
       ])
       setPersonaId(kendiPersonasi?.id ?? null)
@@ -252,7 +255,7 @@ export default function KisiselArsiv() {
       if (error || !data) {
         alert(error?.code === '23505' ? 'Bu persona ile aynı türde açık bir bağ zaten var.' : 'Bağ talebi gönderilemedi.')
       } else {
-        setBaglar(prev => [...prev, { ...(data as Bag), diger_karakter_adi: hedef.karakter_adi, diger_gorsel_url: hedef.gorsel_url }])
+        setBaglar(prev => [...prev, { ...(data as Bag), diger_karakter_adi: hedef.karakter_adi, diger_gorsel_url: hedef.gorsel_url, diger_kimlik_portresi: hedef.kimlik_portresi_url }])
         setHedefPersonaId('')
       }
     } finally {
@@ -536,13 +539,9 @@ export default function KisiselArsiv() {
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <div className="w-10 h-10 rounded-full border border-white/10 overflow-hidden bg-black/20 shrink-0">
-                              {bag.diger_gorsel_url ? (
-                                <Image unoptimized loading="eager" width={640} height={360} src={bag.diger_gorsel_url} alt={digerIsim} className="w-full h-full object-cover object-top" />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center text-white/10 text-xs font-bold">
-                                  {digerIsim[0].toUpperCase()}
-                                </div>
-                              )}
+                              <PersonaImage path={bag.diger_kimlik_portresi} legacy={bag.diger_gorsel_url} alt=""
+                                width={40} height={40} loading="lazy" className="w-full h-full object-cover object-top"
+                                fallback={<span className="grid h-full place-items-center text-white/40 text-xs">{digerIsim[0]?.toUpperCase()}</span>} />
                             </div>
 
                             <div className="flex flex-col gap-0.5 min-w-0">

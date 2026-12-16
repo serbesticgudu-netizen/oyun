@@ -1,6 +1,7 @@
 'use client'
 
-import Image from 'next/image'
+import PersonaImage from '@/components/persona/PersonaImage'
+import type { PersonaPortraits } from '@/lib/persona-portrait'
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase'
@@ -10,7 +11,7 @@ import { portalProfilAdresi } from '@/lib/portal-profil'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-type Karakter = {
+type Karakter = PersonaPortraits & {
   id: string
   kullanici_id: string
   karakter_adi: string
@@ -50,6 +51,7 @@ const MarkdownComponents = {
 export default function OyunArkadaslari() {
   const [karakterler, setKarakterler] = useState<Karakter[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
+  const [tamBoy, setTamBoy] = useState(false)
   const [seciliKarakter, setSeciliKarakter] = useState<Karakter | null>(null)
   const [aramaMetni, setAramaMetni] = useState('')
   const [filtreliKoken, setFiltreliKoken] = useState<string | null>(null)
@@ -70,7 +72,7 @@ export default function OyunArkadaslari() {
         return
       }
 
-      const { data: tumKarakterler } = await supabase.from('karakterler').select('id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, durum, gorsel_url').order('karakter_adi')
+      const { data: tumKarakterler } = await supabase.from('karakterler').select('id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, durum, gorsel_url, kimlik_portresi_url, portal_portresi_url, tam_boy_portre_url').order('karakter_adi')
 
       setKarakterler(tumKarakterler ?? [])
       setYukleniyor(false)
@@ -143,15 +145,12 @@ export default function OyunArkadaslari() {
         {filtrelenmisKarakterler.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
             {filtrelenmisKarakterler.map(karakter => (
-              <button key={karakter.id} onClick={() => setSeciliKarakter(karakter)} className="group flex flex-col gap-3 text-left">
+              <button key={karakter.id} onClick={() => { setTamBoy(false); setSeciliKarakter(karakter) }} className="group flex flex-col gap-3 text-left">
                 <div className="relative aspect-square w-full bg-black/20 border border-white/10 rounded-md overflow-hidden group-hover:border-fuchsia-400/50 transition-all">
-                  {karakter.gorsel_url ? (
-                    <Image unoptimized loading="eager" width={640} height={360} src={karakter.gorsel_url} alt={karakter.karakter_adi} className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <span className="text-fuchsia-400/20 text-4xl">✦</span>
-                    </div>
-                  )}
+                  <PersonaImage path={karakter.kimlik_portresi_url} legacy={karakter.gorsel_url}
+                    loading="lazy" width={200} height={200} alt={karakter.karakter_adi}
+                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                    fallback={<span className="grid h-full place-items-center text-fuchsia-400/20 text-4xl">✦</span>} />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
                 </div>
                 <div className="flex flex-col">
@@ -190,11 +189,16 @@ export default function OyunArkadaslari() {
                 
                 {/* SOL KOLON — Fotoğraf ve "Profili Görüntüle" Butonu */}
                 <div className="md:col-span-1 flex flex-col gap-3">
-                  {seciliKarakter.gorsel_url && (
-                    <div className="relative w-full aspect-[4/5] bg-black/20 border border-white/10 rounded-md overflow-hidden shrink-0">
-                      <Image unoptimized loading="eager" width={640} height={360} src={seciliKarakter.gorsel_url} alt={seciliKarakter.karakter_adi} className="w-full h-full object-contain" />
-                    </div>
-                  )}
+                  <div className={`w-full ${tamBoy ? 'aspect-[2/3]' : 'aspect-[4/5]'} bg-black/20 border border-white/10 rounded-md overflow-hidden shrink-0`}>
+                    <PersonaImage path={tamBoy ? seciliKarakter.tam_boy_portre_url : seciliKarakter.portal_portresi_url}
+                      legacy={seciliKarakter.gorsel_url} width={320} height={tamBoy ? 480 : 400} alt={seciliKarakter.karakter_adi}
+                      className="w-full h-full object-contain"
+                      fallback={<span className="grid h-full place-items-center text-white/40 text-sm">Görsel yok</span>} />
+                  </div>
+                  <button type="button" aria-pressed={tamBoy} onClick={() => setTamBoy(value => !value)}
+                    className="border border-white/20 py-2 text-xs text-white/80">
+                    {tamBoy ? 'Portal portresini göster' : 'Tam boy göster'}
+                  </button>
                   {/* YENİ: DİNAMİK PROFİL GÖRÜNTÜLEME BUTONU */}
                   <Link 
                     href={portalProfilAdresi(seciliKarakter.kullanici_id, seciliKarakter.karakter_adi, karakterler)}

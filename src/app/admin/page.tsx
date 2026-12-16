@@ -1,6 +1,8 @@
 'use client'
 
 import Image from 'next/image'
+import PersonaPortraitEditor from '@/components/persona/PersonaPortraitEditor'
+import { portraitFields, type PortraitField, type PersonaPortraits } from '@/lib/persona-portrait'
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase'
@@ -15,9 +17,9 @@ type Kullanici = {
   created_at: string
 }
 
-const karakterSutunlari = 'id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, olusturma_yontemi, test_cevaplari, durum, iletisim_tercihi, created_at, gorsel_url, yeniden_inceleme_istendi'
+const karakterSutunlari = 'id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, olusturma_yontemi, test_cevaplari, durum, iletisim_tercihi, created_at, gorsel_url, kimlik_portresi_url, portal_portresi_url, tam_boy_portre_url, yeniden_inceleme_istendi'
 
-type Karakter = {
+type Karakter = PersonaPortraits & {
   id: string
   kullanici_id: string
   karakter_adi: string | null
@@ -183,6 +185,16 @@ export default function Admin() {
     }
     setKarakterler(prev => prev.map(k => k.id === id ? { ...k, ...data } : k))
     setSeciliKarakter(prev => prev?.id === id ? { ...prev, ...data } : prev)
+  }
+
+  async function personaPortresiGuncelle(field: PortraitField, path: string | null) {
+    if (!seciliKarakter) return
+    const id = seciliKarakter.id
+    const { data, error } = await createClient().from('karakterler').update({ [field]: path })
+      .eq('id', id).select(karakterSutunlari).single()
+    if (error || !data) throw new Error('Portre referansı kaydedilemedi.')
+    setKarakterler(prev => prev.map(k => k.id === id ? data as Karakter : k))
+    setSeciliKarakter(prev => prev?.id === id ? data as Karakter : prev)
   }
 
   async function gorselUrlGuncelle() {
@@ -387,7 +399,7 @@ export default function Admin() {
                   )}
 
                   <div className="flex flex-col gap-1.5">
-                    <label className={labelClass}>Görsel URL</label>
+                    <label className={labelClass}>Eski görsel URL</label>
                     <div className="flex gap-2">
                       <input value={editedGorselUrl || ''} onChange={e => setEditedGorselUrl(e.target.value)} placeholder="https://..." className={`${inputClass} flex-1`} />
                       <button onClick={gorselUrlGuncelle} disabled={isSavingGorsel || editedGorselUrl === seciliKarakter.gorsel_url}
@@ -395,6 +407,13 @@ export default function Admin() {
                         {isSavingGorsel ? '...' : 'Kaydet'}
                       </button>
                     </div>
+                  </div>
+
+                  <div className="grid gap-3">
+                    {(Object.keys(portraitFields) as PortraitField[]).map(field => (
+                      <PersonaPortraitEditor key={seciliKarakter.id + field} personaId={seciliKarakter.id}
+                        field={field} value={seciliKarakter[field]} onSave={personaPortresiGuncelle} />
+                    ))}
                   </div>
 
                   <div className="w-full h-px bg-white/10" />
