@@ -19,7 +19,12 @@ CONTENTS = {
     "long": "\n\n".join(["Uzun hikâye. Eski taşların arasında sesler yankılanıyordu."] * 60),
     "empty": "",
 }
-REGIONS = (".theia-stage", ".theia-story", ".theia-quick")
+REGIONS = (
+    ".theia-stage",
+    ".theia-story",
+    ".theia-quick",
+    *(f".theia-quick a:nth-child({index})" for index in range(1, 4)),
+)
 
 
 def rects(page, selectors):
