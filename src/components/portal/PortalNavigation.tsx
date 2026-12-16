@@ -18,6 +18,7 @@ export function PortalHeader({ visitor, unread, account, onLogout }: {
 }) {
   return (
     <header className="theia-masthead">
+      <span className="theia-header-bougainvillea" aria-hidden="true" />
       <div className="theia-masthead-line">
         <Link href="/portal" className="theia-brand" aria-label="THEIA Portal">THEIA</Link>
         <div className="theia-header-actions">

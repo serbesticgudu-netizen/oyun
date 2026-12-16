@@ -2,6 +2,9 @@
 
 import Image from 'next/image'
 import '@/styles/theme.css'
+import '@/styles/portal-v2.css'
+import { PortalMedallion, PortalQuickAccess, PortalShell, PortalStage } from '@/components/portal/PortalArchitecture'
+import { portalFontClass } from '@/components/portal/portalFonts'
 import { TheiaIcon, TheiaPanel } from '@/components/ui/TheiaPanel'
 import { PortalHeader, PortalPersonalNavigation } from '@/components/portal/PortalNavigation'
 import PortalStoryTabs, { portalStoryLabels, type PortalPanel } from '@/components/portal/PortalStoryTabs'
@@ -285,7 +288,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
   const storyKeys = { hikaye: 'koken_hikayesi', gucler: 'gucler', zayifliklar: 'zayifliklar', motivasyon: 'motivasyon' } as const
 
   return (
-    <div data-theia-theme="portal" className="theia-portal">
+    <PortalShell fontClass={portalFontClass}>
       <PortalHeader visitor={ziyaret} unread={okunmamis} onLogout={cikisYap}
         account={!ziyaret && profil && <span className="theia-wallet">{profil.yildiz_tozu} <span>Yıldız Tozu</span></span>}
       />
@@ -293,35 +296,18 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
         <aside className="theia-identity theia-scroll" aria-label="Persona ve kişisel navigasyon">
           <div className="theia-identity-content">
             {ziyaret && <Link href="/portal" className="theia-return">← Portal’a dön</Link>}
-            <div className="theia-avatar theia-avatar-large">
-              {karakter?.gorsel_url
-                ? <Image unoptimized width={140} height={140} src={karakter.gorsel_url} alt="" />
-                : <TheiaIcon name="persona" />}
-            </div>
+            <PortalMedallion portrait={karakter?.gorsel_url} />
             <h1>{karakter ? personaAdi : 'Persona'}</h1>
             {karakter && <p className="theia-identity-meta">{[karakter.tur, karakter.koken].filter(Boolean).join(' · ')}</p>}
             {karakter && <p className="theia-identity-status">{personaDurumEtiketleri[karakter.durum as PersonaDurumu] ?? 'İnceleme bekliyor'}</p>}
           </div>
           <PortalPersonalNavigation visitor={ziyaret} admin={profil?.is_admin} />
           {ayFazi && <p className="theia-moon"><span aria-hidden="true">{ayFazi.sembol}</span> {ayFazi.isim}</p>}
+          <span className="theia-rail-fresco" aria-hidden="true" />
         </aside>
 
         <div className="theia-center">
-          <section className="theia-stage" aria-label="Persona görünümü">
-            <div className="theia-stage-view">
-              <div className="theia-scenery" aria-hidden="true" />
-              {karakter?.gorsel_url ? (
-                <div className="theia-stage-portrait">
-                  <Image unoptimized fill sizes="(max-width: 767px) 75vw, 32vw" src={karakter.gorsel_url} alt={personaAdi} />
-                </div>
-              ) : (
-                <div className="theia-stage-seal" aria-hidden="true"><TheiaIcon name="persona" /></div>
-              )}
-              <div className="theia-stage-caption">{karakter ? personaAdi : <Link href="/karakter">Karakterini oluştur →</Link>}</div>
-            </div>
-            <div className="theia-stage-column theia-stage-column-left" aria-hidden="true" />
-            <div className="theia-stage-column theia-stage-column-right" aria-hidden="true" />
-          </section>
+          <PortalStage portrait={karakter?.gorsel_url} name={karakter ? personaAdi : undefined} />
 
           {karakter && (
             <div className="theia-story">
@@ -349,11 +335,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
             </div>
           )}
 
-          <nav className="theia-quick" aria-label="Hızlı erişim">
-            <Link href="/arsiv/kisisel"><TheiaIcon name="kisisel-arsiv" /><span>Kişisel Arşiv</span><span aria-hidden="true">→</span></Link>
-            <Link href="/arsiv/tabletler"><TheiaIcon name="kadim-tabletler" /><span>Kadim Tabletler</span><span aria-hidden="true">→</span></Link>
-            <Link href="/magaza"><TheiaIcon name="pazar" /><span>Theia Pazarı</span><span aria-hidden="true">→</span></Link>
-          </nav>
+          <PortalQuickAccess />
         </div>
 
         <aside className="theia-world theia-scroll" aria-label="Bağlar ve dünya">
@@ -387,7 +369,10 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
           <TheiaPanel title="Kuşanılan Dekorlar" icon="persona">
             <div className="theia-equipment">
               {[{ item: takiliMaske, label: 'Maske' }, { item: takiliAksesuar, label: 'Aksesuar' }].map(({ item, label }) =>
-                item ? <button key={label} onClick={() => setSeciliEsya(item)}>{item.isim} →</button>
+                item ? <button key={label} onClick={() => setSeciliEsya(item)}>
+                    {item.gorsel_url && <Image unoptimized width={40} height={40} loading="lazy" src={item.gorsel_url} alt="" />}
+                    <span>{item.isim}</span><span aria-hidden="true">→</span>
+                  </button>
                   : <span key={label}>{label} yuvası boş</span>
               )}
             </div>
@@ -405,6 +390,6 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
           imageSlot={seciliEsya.gorsel_url && <Image unoptimized width={480} height={320} src={seciliEsya.gorsel_url} alt="" />}
         />
       )}
-    </div>
+    </PortalShell>
   )
 }
