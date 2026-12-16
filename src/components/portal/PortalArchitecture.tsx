@@ -10,22 +10,22 @@ export function PortalShell({ children, fontClass }: { children: ReactNode; font
   return <div data-theia-theme="portal" className={`theia-portal theia-portal-v2 ${fontClass}`}>{children}</div>
 }
 
-export function PortalMedallion({ portrait, legacy }: { portrait?: string | null; legacy?: string | null }) {
+export function PortalMedallion({ portrait }: { portrait?: string | null }) {
   return (
     <div className="theia-avatar theia-avatar-large">
-      <PersonaImage width={160} height={160} path={portrait} legacy={legacy} alt="" fallback={<TheiaIcon name="persona" />} />
+      <PersonaImage width={160} height={160} path={portrait} alt="" fallback={<TheiaIcon name="persona" />} />
     </div>
   )
 }
 
-export function PortalStage({ portrait, legacy, name }: { portrait?: string | null; legacy?: string | null; name?: string }) {
+export function PortalStage({ portrait, name }: { portrait?: string | null; name?: string }) {
   return (
     <section className="theia-stage" aria-label="Persona görünümü">
       <div className="theia-stage-opening">
         <div className="theia-stage-view">
           <div className="theia-scenery" aria-hidden="true" />
           <div className="theia-stage-portrait">
-            <PersonaImage fill sizes="(max-width: 767px) 80vw, 38vw" path={portrait} legacy={legacy} alt={name ?? ''}
+            <PersonaImage fill sizes="(max-width: 767px) 80vw, 38vw" path={portrait} alt={name ?? ''}
               fallback={<div className="theia-stage-seal" aria-hidden="true"><TheiaIcon name="persona" /></div>}
               onLoad={event => {
                 const image = event.currentTarget

@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import PersonaPortraitEditor from '@/components/persona/PersonaPortraitEditor'
 import { portraitFields, type PortraitField, type PersonaPortraits } from '@/lib/persona-portrait'
 
@@ -17,7 +16,7 @@ type Kullanici = {
   created_at: string
 }
 
-const karakterSutunlari = 'id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, olusturma_yontemi, test_cevaplari, durum, iletisim_tercihi, created_at, gorsel_url, kimlik_portresi_url, portal_portresi_url, tam_boy_portre_url, yeniden_inceleme_istendi'
+const karakterSutunlari = 'id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, olusturma_yontemi, test_cevaplari, durum, iletisim_tercihi, created_at, kimlik_portresi_url, portal_portresi_url, tam_boy_portre_url, yeniden_inceleme_istendi'
 
 type Karakter = PersonaPortraits & {
   id: string
@@ -34,7 +33,6 @@ type Karakter = PersonaPortraits & {
   durum: string
   iletisim_tercihi: string
   created_at: string
-  gorsel_url: string | null
   yeniden_inceleme_istendi: boolean
 }
 
@@ -119,8 +117,6 @@ export default function Admin() {
   const [siparisler, setSiparisler] = useState<Siparis[]>([])
   const [aktifTab, setAktifTab] = useState<Tab>('kullanicilar')
   const [seciliKarakter, setSeciliKarakter] = useState<Karakter | null>(null)
-  const [editedGorselUrl, setEditedGorselUrl] = useState<string | null>('')
-  const [isSavingGorsel, setIsSavingGorsel] = useState(false)
   const [yukleniyor, setYukleniyor] = useState(true)
   const [editNokta, setEditNokta] = useState<Partial<Gorev> | null>(null)
   const [editDuyuru, setEditDuyuru] = useState<Partial<Duyuru> | null>(null)
@@ -195,20 +191,6 @@ export default function Admin() {
     if (error || !data) throw new Error('Portre referansı kaydedilemedi.')
     setKarakterler(prev => prev.map(k => k.id === id ? data as Karakter : k))
     setSeciliKarakter(prev => prev?.id === id ? data as Karakter : prev)
-  }
-
-  async function gorselUrlGuncelle() {
-    if (!seciliKarakter) return
-    setIsSavingGorsel(true)
-    const supabase = createClient()
-    const { data, error } = await supabase.from('karakterler').update({ gorsel_url: editedGorselUrl }).eq('id', seciliKarakter.id).select(karakterSutunlari).single()
-    if (error) alert('Hata: ' + error.message)
-    else if (data) {
-      setKarakterler(prev => prev.map(k => k.id === data.id ? data as Karakter : k))
-      setSeciliKarakter(data as Karakter)
-      setEditedGorselUrl(data.gorsel_url)
-    }
-    setIsSavingGorsel(false)
   }
 
   async function gorevDurumGuncelle(kullanici_id: string, gorev_id: string, yeniDurum: string) {
@@ -363,7 +345,7 @@ export default function Admin() {
               {karakterler.map(k => {
                 const sahip = kullanicilar.find(u => u.id === k.kullanici_id)
                 return (
-                  <button key={k.id} onClick={() => { setSeciliKarakter(k); setEditedGorselUrl(k.gorsel_url) }}
+                  <button key={k.id} onClick={() => setSeciliKarakter(k)}
                     className={`border text-left px-4 md:px-6 py-4 flex items-center gap-4 transition-all ${seciliKarakter?.id === k.id ? 'border-white/40 bg-white/10' : 'border-white/10 bg-white/5 hover:border-white/20'}`}>
                     <div className="flex-1 min-w-0 flex flex-col gap-1">
                       <span className="text-white/70 text-sm truncate">{k.karakter_adi || 'İsimsiz'} <span className="text-white/20 text-xs">— {k.olusturma_yontemi === 'test' ? 'Test' : 'Form'}</span></span>
@@ -393,21 +375,6 @@ export default function Admin() {
                     <p className="text-amber-300 text-sm">Personayı onaylamak için karakter adı gerekli.</p>
                   )}
                   {seciliKarakter.yeniden_inceleme_istendi && <p className="text-amber-300 text-sm">Oyuncu yeniden inceleme istedi.</p>}
-
-                  {seciliKarakter.gorsel_url && (
-                    <Image unoptimized loading="eager" width={640} height={360} src={seciliKarakter.gorsel_url} alt={seciliKarakter.karakter_adi ?? ''} className="w-full h-auto max-h-60 object-contain border border-white/10" />
-                  )}
-
-                  <div className="flex flex-col gap-1.5">
-                    <label className={labelClass}>Eski görsel URL</label>
-                    <div className="flex gap-2">
-                      <input value={editedGorselUrl || ''} onChange={e => setEditedGorselUrl(e.target.value)} placeholder="https://..." className={`${inputClass} flex-1`} />
-                      <button onClick={gorselUrlGuncelle} disabled={isSavingGorsel || editedGorselUrl === seciliKarakter.gorsel_url}
-                        className="border border-emerald-500/50 text-emerald-400/80 px-3 py-1 text-xs uppercase hover:bg-emerald-500/10 disabled:opacity-50 shrink-0">
-                        {isSavingGorsel ? '...' : 'Kaydet'}
-                      </button>
-                    </div>
-                  </div>
 
                   <div className="grid gap-3">
                     {(Object.keys(portraitFields) as PortraitField[]).map(field => (

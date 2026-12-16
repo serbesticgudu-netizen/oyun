@@ -46,7 +46,7 @@ type Kullanici = {
   karakter_adi?: string
 }
 
-type SohbetHedefi = Pick<PersonaPortraits, 'gorsel_url' | 'kimlik_portresi_url'> & { id: string; karakter_adi: string }
+type SohbetHedefi = Pick<PersonaPortraits, 'kimlik_portresi_url'> & { id: string; karakter_adi: string }
 
 type KanalBildirim = { [kanalId: string]: number }
 
@@ -121,11 +121,11 @@ export default function Chat() {
       setOkunmamis(count ?? 0)
 
       const { data: karakterlerData } = await supabase.from('karakterler')
-        .select('kullanici_id, karakter_adi, gorsel_url, kimlik_portresi_url').neq('kullanici_id', user.id).order('karakter_adi')
+        .select('kullanici_id, karakter_adi, kimlik_portresi_url').neq('kullanici_id', user.id).order('karakter_adi')
       const hedefler = new Map<string, SohbetHedefi>()
       for (const karakter of karakterlerData ?? []) {
         if (karakter.kullanici_id && karakter.karakter_adi?.trim() && !hedefler.has(karakter.kullanici_id)) {
-          hedefler.set(karakter.kullanici_id, { id: karakter.kullanici_id, karakter_adi: karakter.karakter_adi, gorsel_url: karakter.gorsel_url, kimlik_portresi_url: karakter.kimlik_portresi_url })
+          hedefler.set(karakter.kullanici_id, { id: karakter.kullanici_id, karakter_adi: karakter.karakter_adi, kimlik_portresi_url: karakter.kimlik_portresi_url })
         }
       }
       setKullanicilar([...hedefler.values()])
@@ -408,7 +408,7 @@ export default function Chat() {
                 style={{ background: privateHedef?.id === k.id ? 'rgba(34,211,238,0.1)' : 'transparent', borderLeft: privateHedef?.id === k.id ? '2px solid rgba(34,211,238,0.5)' : '2px solid transparent' }}>
                 <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0"
                   style={{ background: '#6b728020', border: '1px solid #6b728040', color: '#9ca3af' }}>
-                  <PersonaImage path={k.kimlik_portresi_url} legacy={k.gorsel_url} alt="" width={24} height={24} loading="lazy" className="h-full w-full rounded-full object-cover object-top" fallback={k.karakter_adi[0].toUpperCase()} />
+                  <PersonaImage path={k.kimlik_portresi_url} alt="" width={24} height={24} loading="lazy" className="h-full w-full rounded-full object-cover object-top" fallback={k.karakter_adi[0].toUpperCase()} />
                 </div>
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="text-white/60 text-xs truncate">{k.karakter_adi}</span>
@@ -442,7 +442,7 @@ export default function Chat() {
               <>
                 <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm shrink-0"
                   style={{ background: '#6b728020', border: '1px solid #6b728040', color: '#9ca3af' }}>
-                  <PersonaImage path={privateHedef.kimlik_portresi_url} legacy={privateHedef.gorsel_url} alt="" width={32} height={32} loading="lazy" className="h-full w-full rounded-full object-cover object-top" fallback={privateHedef.karakter_adi[0].toUpperCase()} />
+                  <PersonaImage path={privateHedef.kimlik_portresi_url} alt="" width={32} height={32} loading="lazy" className="h-full w-full rounded-full object-cover object-top" fallback={privateHedef.karakter_adi[0].toUpperCase()} />
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-white text-sm tracking-widest truncate">{privateHedef.karakter_adi}</h2>

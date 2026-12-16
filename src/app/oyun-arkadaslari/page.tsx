@@ -22,7 +22,6 @@ type Karakter = PersonaPortraits & {
   zayifliklar: string
   motivasyon: string
   durum: string
-  gorsel_url: string | null
 }
 
 const durumStilleri: Record<string, { renk: string; etiket: string; bg: string }> = {
@@ -72,7 +71,7 @@ export default function OyunArkadaslari() {
         return
       }
 
-      const { data: tumKarakterler } = await supabase.from('karakterler').select('id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, durum, gorsel_url, kimlik_portresi_url, portal_portresi_url, tam_boy_portre_url').order('karakter_adi')
+      const { data: tumKarakterler } = await supabase.from('karakterler').select('id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, durum, kimlik_portresi_url, portal_portresi_url, tam_boy_portre_url').order('karakter_adi')
 
       setKarakterler(tumKarakterler ?? [])
       setYukleniyor(false)
@@ -147,7 +146,7 @@ export default function OyunArkadaslari() {
             {filtrelenmisKarakterler.map(karakter => (
               <button key={karakter.id} onClick={() => { setTamBoy(false); setSeciliKarakter(karakter) }} className="group flex flex-col gap-3 text-left">
                 <div className="relative aspect-square w-full bg-black/20 border border-white/10 rounded-md overflow-hidden group-hover:border-fuchsia-400/50 transition-all">
-                  <PersonaImage path={karakter.kimlik_portresi_url} legacy={karakter.gorsel_url}
+                  <PersonaImage path={karakter.kimlik_portresi_url}
                     loading="lazy" width={200} height={200} alt={karakter.karakter_adi}
                     className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                     fallback={<span className="grid h-full place-items-center text-fuchsia-400/20 text-4xl">✦</span>} />
@@ -191,7 +190,7 @@ export default function OyunArkadaslari() {
                 <div className="md:col-span-1 flex flex-col gap-3">
                   <div className={`w-full ${tamBoy ? 'aspect-[2/3]' : 'aspect-[4/5]'} bg-black/20 border border-white/10 rounded-md overflow-hidden shrink-0`}>
                     <PersonaImage path={tamBoy ? seciliKarakter.tam_boy_portre_url : seciliKarakter.portal_portresi_url}
-                      legacy={seciliKarakter.gorsel_url} width={320} height={tamBoy ? 480 : 400} alt={seciliKarakter.karakter_adi}
+                      width={320} height={tamBoy ? 480 : 400} alt={seciliKarakter.karakter_adi}
                       className="w-full h-full object-contain"
                       fallback={<span className="grid h-full place-items-center text-white/40 text-sm">Görsel yok</span>} />
                   </div>
