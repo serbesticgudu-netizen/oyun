@@ -65,3 +65,29 @@ Kaynak, GitHub’daki `fix/password-recovery` dalının `62b6bf7` commit’indek
 - Üç mermer/taş dokusu 1024 × 1024 WebP olarak hazırlandı. Karşılıklı kenarlardaki dar bölgeler tekrar görünümündeki birleşimi yumuşatmak için harmanlandı. Çıktıların karşı kenar farkları kontrol edildi.
 - Arka planların her biri masaüstünde 1920 × 1080, mobilde 720 × 1280 AVIF olarak verildi. Mobil kadrajlar sırasıyla günbatımı ve yansıması, ay ve deniz yansıması, günbatımı ve kıyıyı öne çıkarıyor. Kaynaklar hedeflerden küçük olduğu için bu çıktılar yeniden örneklendi. Metnin oturacağı alan ve kontrast, Portal konsepti üzerinde doğrulanmalı.
 - Klasör mimarisindeki tüm türler için en az bir kullanılabilir web varlığı var. Kaynak klasöründe SVG bulunmadı. Bölüm ikonları üstte belgelenen mevcut yerel setten geliyor.
+
+## Ana Portal V2
+
+Kaynak commit `e77b104`. `assets-source/portal-v2/` altındaki 12 PNG’nin her biri GitHub’daki blob ile birebir eşleşir. Tablodaki teslim yolları `public/theia/ui/` köküne göredir. WebP ve AVIF aynı çözünürlüktedir. Kaynak toplamı **32,702,514 B**, WebP seti **2,317,566 B**, AVIF seti **2,376,305 B**. İki format aynı varlığın alternatifleridir.
+
+| Kaynak PNG | Kullanım | Teslim yolu, format uzantısı hariç | Çözünürlük | Alfa | PNG | WebP | AVIF |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Antik Akdeniz Pusula Gülü Freski.png (1536 × 1024) | Pusula biçimli dekoratif amblem | `ornaments/symbols/pusula-fresk-512w` | 512 × 508 | Var | 2,883,835 B | 129,110 B | 118,119 B |
+| Antik Mermer Zafer Takı.png (1536 × 1024) | Ana sahne çevresinde açık anıtsal kemer | `architecture/arches/anitsal-ana-kemer-1434w` | 1434 × 1024 | Var | 2,481,219 B | 326,680 B | 329,388 B |
+| Antik Minos Boğa Atlayan Amphora.png (1024 × 1536) | Sahne önü dekoratif seramik vazo | `ornaments/objects/minos-boga-amforasi-470w` | 470 × 760 | Var | 3,284,723 B | 161,502 B | 201,893 B |
+| Antik Minos Dalga Spiralli Fresk Frizi.png (2172 × 724) | Panel veya sahne altı Minos dalga bordürü | `architecture/borders/minos-spiral-bordur-1440w` | 1440 × 480 | Opak | 3,428,166 B | 221,938 B | 240,996 B |
+| Antik Minos Freski_ Sıçrayan Boğalar ve Palmet Deseni.png (887 × 1774) | Sol navigasyon için dikey Minos palmet freski | `textures/frescoes/minos-palmet-navigasyon-freski-520w` | 520 × 1040 | Opak | 4,449,221 B | 210,754 B | 188,974 B |
+| Antik Minos Freskinde Boğa Atlayışı.png (2172 × 724) | Yatay Minos duvar freski | `textures/frescoes/minos-boga-atlayisi-duvar-freski-1440w` | 1440 × 480 | Opak | 3,887,714 B | 249,764 B | 211,559 B |
+| Antik Yunan Amphorası Freski.png (1536 × 1024) | Panelde dekoratif amfora amblemi | `ornaments/symbols/amfora-fresk-sembolu-512w` | 512 × 507 | Var | 2,909,453 B | 120,638 B | 123,209 B |
+| Antik Yunan Defne Madalyon Çerçevesi.png (1263 × 1246) | Persona portresinin çevresinde açık defne madalyonu | `ornaments/medallions/persona-defne-madalyon-cercevesi-962w` | 962 × 1024 | Var | 1,633,384 B | 238,694 B | 217,502 B |
+| Antik Yunan Esintili THEIA Mermer Arması.png (2172 × 724) | Canlı başlık metni için açıklığı olan üst kemer | `architecture/arches/ust-baslik-acik-kemer-1600w` | 1600 × 378 | Var | 1,779,077 B | 138,810 B | 205,721 B |
+| Canlı Fuşya Begonvil Dalı Süsü.png (1774 × 887) | Kemer veya portal kenarında çiçek katmanı | `ornaments/botanical/begonvil-dali-1100w` | 1100 × 565 | Var | 1,297,127 B | 174,086 B | 215,945 B |
+| Defne Çelenkli Antik Fresk Madalyon.png (1536 × 1024) | Panelde dekoratif defne amblemi | `ornaments/symbols/defne-fresk-sembolu-509w` | 509 × 512 | Var | 2,927,656 B | 129,956 B | 118,258 B |
+| Güneş Işığında Zeytin Dalı.png (1774 × 887) | Panel ve sahne kenarında zeytin dalı | `ornaments/botanical/zeytin-dali-1100w` | 1100 × 572 | Var | 1,740,939 B | 215,634 B | 204,741 B |
+
+### Alfa ve ayrıntı kontrolü
+
+- Ana kemer ve persona madalyonunda özgün iç açıklıklar korundu. Üst başlık kemerinde koyu taş iç alan, gömülü THEIA yazısı, hilal ve iç dallar çıkarıldı. İç açıklığın konturu altın frizi ve alttaki kabuk motifini takip eder. Tam arma kaynak PNG’de durur.
+- Diğer şeffaf varlıklarda düşük opaklıklı arka plan saçakları temizlendi ve boş kenarlar kırpıldı. Çok soluk kenar pikselleri bu işlemde elendi. Her iki format da açık ve koyu zeminde görsel olarak kontrol edildi.
+- Minos bordürü ve iki fresk, dikdörtgen yüzey varlığı olarak opak verildi. Dikey freskin kaynak alfa kanalı 183–250 aralığındaydı ve gerçek saydam açıklık içermiyordu. Çıktıda yüzey opaklaştırıldı.
+- Kemerler ve bordür `architecture/`, freskler `textures/`, madalyon çerçevesi, bitkiler, vazo ve semboller `ornaments/` altındaki kategorilere alındı. Semboller dekoratif raster varlıklardır. Bölüm SVG ikonları ayrı durur.
