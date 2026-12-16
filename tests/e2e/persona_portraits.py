@@ -95,7 +95,7 @@ def main():
             if isinstance(data, list):
                 for row in data:
                     if row.get("id") == CAELITH:
-                        row.update(tam_boy_portre_url=None, gorsel_url="/icon-192x192.png")
+                        row.update(tam_boy_portre_url=None)
                 route.fulfill(response=response, json=data)
             else:
                 route.fulfill(response=response)
@@ -105,9 +105,9 @@ def main():
         admin.goto(args.base_url + "/oyun-arkadaslari")
         admin.get_by_role("button", name=re.compile("Caelith")).first.click()
         admin.get_by_role("button", name="Tam boy göster").click()
-        decoded(admin.locator("img[alt='Caelith'][src*='/icon-192x192.png']"), "/icon-192x192.png")
+        expect(admin.get_by_text("Görsel yok", exact=True)).to_be_visible()
         admin.unroute(match, missing_full)
-        print("PASS missing full-length portrait uses legacy image", flush=True)
+        print("PASS missing full-length portrait uses placeholder", flush=True)
 
         fixture = {}
 
@@ -120,14 +120,13 @@ def main():
                 route.fulfill(response=response)
 
         page.route(match, intercept)
-        for legacy, path in [("/icon-192x192.png", None), ("/icon-192x192.png", probe), (None, None)]:
-            fixture.update(gorsel_url=legacy, portal_portresi_url=path, kimlik_portresi_url=None, tam_boy_portre_url=None)
+        for path in [None, probe]:
+            fixture.update(portal_portresi_url=path, kimlik_portresi_url=None, tam_boy_portre_url=None)
             page.goto(args.base_url + "/portal")
-            if legacy:
-                decoded(stage.locator("img"), "/icon-192x192.png")
-            else:
-                expect(stage.locator(".theia-stage-seal")).to_be_visible()
-        print("PASS own Portal legacy, broken reference and missing image", flush=True)
+            expect(stage.locator(".theia-stage-seal")).to_be_visible()
+            expect(stage.locator("img")).to_have_count(0)
+        page.unroute(match, intercept)
+        print("PASS own Portal shows a placeholder for missing and broken references", flush=True)
 
         admin.goto(args.base_url + "/admin")
         admin.get_by_role("button", name="Karakterler", exact=True).click()
