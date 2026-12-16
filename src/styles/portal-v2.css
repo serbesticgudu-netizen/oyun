@@ -186,15 +186,36 @@
 
 @media (min-width: 1050px) {
   .theia-portal-v2 .theia-chambers { grid-template-columns: minmax(0,1fr) minmax(0,3.05fr) minmax(0,1.08fr); }
+
+  .theia-portal-v2 .theia-center:has(> .theia-story) {
+    /* Reserve the story track before distributing the remaining space to the scene. */
+    --theia-story-height: clamp(10.5rem, 26dvh, 15.75rem);
+    grid-template-rows: clamp(18rem, 44dvh, 32rem) var(--theia-story-height) auto;
+  }
+  .theia-portal-v2 .theia-story,
+  .theia-portal-v2 .theia-story .theia-story-copy { min-height: 0; }
+  .theia-portal-v2 .theia-story .theia-story-copy {
+    flex: 1 1 0;
+    max-height: none;
+  }
+  .theia-portal-v2 .theia-story .theia-panel-heading,
+  .theia-portal-v2 .theia-story-tabs { flex-shrink: 0; }
 }
 @media (min-width: 1050px) and (min-height: 670px) {
   .theia-portal-v2 .theia-stage { min-height: 0; }
   .theia-portal-v2 .theia-center { grid-template-rows: minmax(13rem,1fr) auto auto; }
+  .theia-portal-v2 .theia-center:has(> .theia-story) {
+    grid-template-rows: minmax(13rem, 1fr) var(--theia-story-height) auto;
+  }
 }
 @media (max-width: 1049px) {
   .theia-portal-v2 .theia-stage { height: clamp(18rem,64vw,30rem); }
   .theia-portal-v2 .theia-identity { display: block; }
   .theia-rail-fresco { display: none; }
+  .theia-portal-v2 .theia-story .theia-story-copy {
+    max-height: none;
+    overflow: visible;
+  }
 }
 @media (max-width: 767px) {
   .theia-portal-v2 .theia-masthead { background: linear-gradient(#202429,#0f1419); }
