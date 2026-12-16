@@ -29,7 +29,9 @@ function schedule(path: string, entry: Entry) {
   if (!entry.listeners.size) {
     const remaining = entry.expiresAt - Date.now()
     if (remaining <= 0) entries.delete(path)
-    else entry.timer = setTimeout(() => entries.delete(path), remaining)
+    else entry.timer = setTimeout(() => {
+      if (!entry.listeners.size && entries.get(path) === entry) entries.delete(path)
+    }, remaining)
   } else if (entry.url) {
     entry.timer = setTimeout(() => resolve(path, entry), Math.max(0, entry.expiresAt - Date.now() - refreshMarginMs))
   }
@@ -97,6 +99,7 @@ export function subscribePortrait(path: string, listener: Listener) {
   initialize()
   const entry = entries.get(path) ?? { listeners: new Set<Listener>(), url: null, expiresAt: 0, pending: false, recovered: false }
   entries.set(path, entry)
+  clearTimeout(entry.timer)
   entry.listeners.add(listener)
   listener(entry.expiresAt > Date.now() ? entry.url : null)
   void resolve(path, entry)
