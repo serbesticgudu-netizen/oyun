@@ -91,3 +91,23 @@ Kaynak commit `e77b104`. `assets-source/portal-v2/` altındaki 12 PNG’nin her 
 - Diğer şeffaf varlıklarda düşük opaklıklı arka plan saçakları temizlendi ve boş kenarlar kırpıldı. Çok soluk kenar pikselleri bu işlemde elendi. Her iki format da açık ve koyu zeminde görsel olarak kontrol edildi.
 - Minos bordürü ve iki fresk, dikdörtgen yüzey varlığı olarak opak verildi. Dikey freskin kaynak alfa kanalı 183–250 aralığındaydı ve gerçek saydam açıklık içermiyordu. Çıktıda yüzey opaklaştırıldı.
 - Kemerler ve bordür `architecture/`, freskler `textures/`, madalyon çerçevesi, bitkiler, vazo ve semboller `ornaments/` altındaki kategorilere alındı. Semboller dekoratif raster varlıklardır. Bölüm SVG ikonları ayrı durur.
+
+### Portal V2 görüntüleme boyutları
+
+Bu WebP kopyaları Portal’da görüntülenen boyutlar için hazırlandı. Yollar `public/theia/ui/` köküne göre. Ana kemerin 510 px kopyası mobilde kullanılır.
+
+| Dosya | Çözünürlük | Boyut |
+| --- | --- | --- |
+| `architecture/arches/anitsal-ana-kemer-960w.webp` | 960 × 686 | 150,788 B |
+| `architecture/arches/anitsal-ana-kemer-510w.webp` | 510 × 364 | 51,106 B |
+| `architecture/arches/ust-baslik-acik-kemer-780w.webp` | 780 × 184 | 34,188 B |
+| `architecture/borders/minos-spiral-bordur-920w.webp` | 920 × 307 | 89,990 B |
+| `textures/frescoes/minos-boga-atlayisi-duvar-freski-980w.webp` | 980 × 327 | 107,600 B |
+| `textures/frescoes/minos-palmet-navigasyon-freski-330w.webp` | 330 × 660 | 76,974 B |
+| `ornaments/botanical/begonvil-dali-560w.webp` | 560 × 288 | 49,208 B |
+| `ornaments/botanical/zeytin-dali-410w.webp` | 410 × 213 | 35,064 B |
+| `ornaments/objects/minos-boga-amforasi-230w.webp` | 230 × 372 | 36,900 B |
+| `ornaments/medallions/persona-defne-madalyon-cercevesi-330w.webp` | 330 × 351 | 31,138 B |
+| `ornaments/symbols/amfora-fresk-sembolu-128w.webp` | 128 × 127 | 10,344 B |
+| `ornaments/symbols/pusula-fresk-128w.webp` | 128 × 127 | 9,504 B |
+| `ornaments/symbols/defne-fresk-sembolu-128w.webp` | 128 × 129 | 9,522 B |
