@@ -54,10 +54,13 @@ def main():
             status = page.request.get(old_stage, headers={"Cache-Control":"no-cache"}).status
             assert status in (400, 401, 403), status
         else:
+            # Storage signs to whole server seconds, independently of the browser clock.
+            time.sleep(1.2)
             page.clock.fast_forward(276_000)
 
-        expect(stage).not_to_have_attribute("src", old_stage)
-        expect(relation).not_to_have_attribute("src", old_relation)
+        for selector, old in [(PHICONE_STAGE, old_stage), (CAELITH_IDENTITY, old_relation)]:
+            page.wait_for_function("([selector, old]) => { const src = document.querySelector(selector)?.src; return src && src !== old; }",
+                                   arg=[selector, old], timeout=25000)
         refreshed_stage = stage.get_attribute("src")
         assert page.request.get(refreshed_stage).ok
         print("PASS open Portal and relationship portrait renewed", flush=True)
@@ -73,8 +76,10 @@ def main():
 
         if not args.wall_clock:
             old_chat = target.locator("img").get_attribute("src")
+            time.sleep(1.2)
             page.clock.fast_forward(276_000)
-            expect(target.locator("img")).not_to_have_attribute("src", old_chat)
+            page.wait_for_function("([selector, old]) => { const src = document.querySelector(selector)?.src; return src && src !== old; }",
+                                   arg=[CAELITH_IDENTITY, old_chat], timeout=25000)
         page.go_back()
         page.wait_for_url("**/portal/Phicone")
         expect(stage).to_be_visible()
