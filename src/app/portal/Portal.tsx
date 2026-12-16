@@ -309,10 +309,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
         <div className="theia-center">
           <section className="theia-stage" aria-label="Persona görünümü">
             <div className="theia-stage-view">
-              <picture className="theia-scenery">
-                <source media="(max-width: 767px)" srcSet="/theia/ui/backgrounds/aegean/ege-tapinak-gunbatimi-mobil-720w.avif" />
-                <Image unoptimized loading="eager" fetchPriority="high" fill sizes="(max-width: 767px) 100vw, 55vw" src="/theia/ui/backgrounds/aegean/ege-tapinak-gunbatimi-masaustu-1920w.avif" alt="" />
-              </picture>
+              <div className="theia-scenery" aria-hidden="true" />
               {karakter?.gorsel_url ? (
                 <div className="theia-stage-portrait">
                   <Image unoptimized fill sizes="(max-width: 767px) 75vw, 32vw" src={karakter.gorsel_url} alt={personaAdi} />

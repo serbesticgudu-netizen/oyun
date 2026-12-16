@@ -151,8 +151,12 @@
   padding: .55rem clamp(2rem, 5vw, 5.6rem) 0;
 }
 .theia-stage-view { position: relative; height: 100%; overflow: hidden; min-height: 15rem; isolation: isolate; border: 3px double #bd9163; border-bottom: 0; border-radius: 47% 47% 0 0 / 43% 43% 0 0; background: #34251d; }
-.theia-scenery { position: absolute; inset: 0; z-index: -2; }
-.theia-scenery img { object-fit: cover; object-position: center; }
+.theia-scenery {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: url('/theia/ui/backgrounds/aegean/ege-tapinak-gunbatimi-masaustu-1920w.avif') center / cover no-repeat;
+}
 .theia-stage-view::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg,#150e0bdd 0%,transparent 36%), radial-gradient(ellipse, transparent 45%,#3b201d50); }
 .theia-stage-column { pointer-events: none; position: absolute; z-index: 2; top: .3rem; bottom: .25rem; width: clamp(2.2rem, 6vw, 6.5rem); background: url('/theia/ui/architecture/columns/sutun-iyonik-sarmasik-269w.webp') center bottom / contain no-repeat; filter: drop-shadow(3px 2px 5px #140c0bd9); }
 .theia-stage-column-left { left: .2rem; }
@@ -254,6 +258,7 @@
   .theia-personal-nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 767px) {
+  .theia-scenery { background-image: url('/theia/ui/backgrounds/aegean/ege-tapinak-gunbatimi-mobil-720w.avif'); }
   .theia-masthead-line { grid-template-columns: 1fr; justify-items: center; min-height: auto; }
   .theia-brand { grid-column: 1; }
   .theia-header-actions { justify-self: center; justify-content: center; font-size: .82rem; gap: .35rem; }
