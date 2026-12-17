@@ -5,9 +5,9 @@ import type { ReactNode } from 'react'
 const assets = '/theia/ui/identity-atlas'
 
 const archetypes = [
-  ['sage', 'Bilge'], ['ruler', 'Hükümdar'], ['warrior', 'Savaşçı'], ['explorer', 'Kaşif'],
+  ['sage', 'Bilge'], ['ruler', 'Hükümdar'], ['warrior', 'Savaşçı'], ['explorer', 'Gezgin'],
   ['creator', 'Yaratıcı'], ['healer', 'Şifacı'], ['mystic', 'Mistik'], ['lover', 'Âşık'],
-  ['rebel', 'Asi'], ['guardian', 'Muhafız'], ['jester', 'Soytarı'], ['alchemist', 'Simyacı'],
+  ['rebel', 'Asi'], ['guardian', 'Muhafız'], ['jester', 'Hokkabaz'], ['alchemist', 'Simyacı'],
 ] as const
 
 const elements = [

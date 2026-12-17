@@ -1,12 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import PersonaImage from '@/components/persona/PersonaImage'
 import { PortalHeader } from '@/components/portal/PortalNavigation'
 import { portalFontClass } from '@/components/portal/portalFonts'
 import { TheiaButton } from '@/components/ui/TheiaControls'
 import { TheiaIcon } from '@/components/ui/TheiaPanel'
+import AtlasEditor from './AtlasEditor'
 import { AtlasFrame, AtlasGallery, AtlasPanel } from './AtlasGalleries'
 import { createClient } from '@/lib/supabase'
 import '@/styles/theme.css'
@@ -51,72 +52,33 @@ function CoreIdentity({ atlas }: { atlas: Atlas }) {
   </dl>
 }
 
-const fields = [
-  ['kisisel_unvan', 'unvan_paylas', 'Kişisel unvan', 80],
-  ['varolus_sozu', 'soz_paylas', 'Varoluş sözü', 240],
-  ['fiziksel_betimleme', 'betimleme_paylas', 'Fiziksel betimleme', 2000],
-] as const
-
-function AtlasEditor({ atlas, onSaved }: { atlas: Atlas; onSaved: () => void }) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [conflict, setConflict] = useState(false)
-
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    setBusy(true)
-    setError('')
-    try {
-      const { error } = await createClient().rpc('persona_atlas_kaydet', {
-        hedef: atlas.persona_id,
-        beklenen: atlas.revizyon,
-        unvan: form.get('kisisel_unvan'),
-        soz: form.get('varolus_sozu'),
-        betimleme: form.get('fiziksel_betimleme'),
-        paylas_unvan: form.has('unvan_paylas'),
-        paylas_soz: form.has('soz_paylas'),
-        paylas_betimleme: form.has('betimleme_paylas'),
-      })
-      if (!error) onSaved()
-      else if (error.code === 'PT409') {
-        setConflict(true)
-        setError('Atlas başka bir oturumda güncellendi. Yeni sürümü açmadan önce taslağını kopyalayabilirsin.')
-      } else setError('Atlas kaydedilemedi. Alan sınırlarını kontrol edip tekrar dene.')
-    } catch {
-      setError('Atlas kaydedilemedi. Bağlantını kontrol edip tekrar dene.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return <form className="atlas-editor" onSubmit={save}>
-    <p>Her alanı ayrı ayrı paylaşabilirsin. Başlangıçta tüm alanlar özeldir.</p>
-    {fields.map(([value, shared, label, limit]) => <div key={value}>
-      <label className="atlas-field">
-        {label}
-        <textarea name={value} rows={value === 'kisisel_unvan' ? 1 : 3} maxLength={limit} defaultValue={atlas[value] ?? ''} disabled={busy} />
-      </label>
-      <label className="atlas-checkbox">
-        <input type="checkbox" name={shared} defaultChecked={atlas[shared] ?? false} disabled={busy} />
-        {label} alanını ziyaretçilerle paylaş
-      </label>
-    </div>)}
-    {error && <p role="alert">{error}</p>}
-    {conflict
-      ? <TheiaButton onClick={onSaved}>Güncel sürümü aç</TheiaButton>
-      : <TheiaButton type="submit" variant="primary" disabled={busy}>{busy ? 'Kaydediliyor…' : 'Atlası kaydet'}</TheiaButton>}
-  </form>
-}
-
 export default function IdentityAtlas({ id }: { id: string | null }) {
   const [atlas, setAtlas] = useState<Atlas | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error' | 'login'>('loading')
   const [request, setRequest] = useState(0)
   const [editing, setEditing] = useState(false)
+  const [dirty, setDirty] = useState(false)
   const [section, setSection] = useState<AtlasSection>('genel-bakis')
   const [identityPortrait, setIdentityPortrait] = useState<string | null>(null)
   const sectionHeading = useRef<HTMLHeadingElement>(null)
+
+  const onDirty = useCallback((value: boolean) => setDirty(value), [])
+
+  useEffect(() => {
+    if (!dirty) return
+    function guard(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = '' }
+    window.addEventListener('beforeunload', guard)
+    return () => window.removeEventListener('beforeunload', guard)
+  }, [dirty])
+
+  function guardLink(event: MouseEvent<HTMLDivElement>) {
+    if (!dirty || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const link = event.target instanceof Element ? event.target.closest('a[href]') : null
+    if (link && !window.confirm('Kaydedilmemiş değişikliklerin var. Atlas’tan ayrılmak istiyor musun?')) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+  }
 
   function openSection(next: AtlasSection) {
     setSection(next)
@@ -159,7 +121,7 @@ export default function IdentityAtlas({ id }: { id: string | null }) {
   const sectionTitle = sections.find(([key]) => key === section)?.[1] ?? 'Kimlik Atlası'
   const name = atlas?.karakter_adi?.trim() || 'İsimsiz persona'
 
-  return <div data-theia-theme="portal" className={`theia-portal-v2 atlas-shell ${portalFontClass}`}>
+  return <div onClickCapture={guardLink} data-theia-theme="portal" className={`theia-portal-v2 atlas-shell ${portalFontClass}`}>
     {status !== 'login' && <PortalHeader visitor activePortal={false} unread={0} onLogout={() => undefined} />}
     <main className="atlas-layout">
       {status === 'loading' && <p role="status">Kimlik Atlası yükleniyor…</p>}
@@ -204,7 +166,7 @@ export default function IdentityAtlas({ id }: { id: string | null }) {
               <AtlasPanel title="Öz Kimlik" icon="persona" onOpen={() => openSection('oz-kimlik')}>
                 <CoreIdentity atlas={atlas} />
                 {atlas.sahip && <TheiaButton onClick={() => { setEditing(true); openSection('oz-kimlik') }}>
-                  {atlas.revizyon ? 'Atlası düzenle' : 'Atlası oluştur'}
+                  Kimliğimi Düzenle
                 </TheiaButton>}
               </AtlasPanel>
               <AtlasPanel title="Persona Mührü" icon="kadim-tabletler" onOpen={() => openSection('muhur')}>
@@ -220,8 +182,8 @@ export default function IdentityAtlas({ id }: { id: string | null }) {
             </div>}
             {section === 'oz-kimlik' && <AtlasPanel title="Öz Kimlik" icon="persona">
               <CoreIdentity atlas={atlas} />
-              {atlas.sahip && (editing ? <AtlasEditor atlas={atlas} onSaved={reload} />
-                : <TheiaButton onClick={() => setEditing(true)}>{atlas.revizyon ? 'Atlası düzenle' : 'Atlası oluştur'}</TheiaButton>)}
+              {atlas.sahip && (editing ? <AtlasEditor atlas={atlas} onSaved={reload} onCancel={() => setEditing(false)} onDirty={onDirty} />
+                : <TheiaButton onClick={() => setEditing(true)}>Kimliğimi Düzenle</TheiaButton>)}
             </AtlasPanel>}
             {section === 'tezahur' && atlas.fiziksel_betimleme && <AtlasPanel title="Fiziksel betimleme" icon="persona">
               <p className="atlas-description">{atlas.fiziksel_betimleme}</p>

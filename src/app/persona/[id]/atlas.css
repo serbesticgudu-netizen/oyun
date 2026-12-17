@@ -173,3 +173,71 @@
   .atlas-gallery--compact img { height: 3.1rem; }
   .atlas-gallery--element.atlas-gallery--compact img { height: 2.6rem; }
 }
+
+.atlas-editor-heading h3, .atlas-visitor-preview h3 {
+  font: 600 1.6rem/1.1 var(--theia-font-display);
+  color: var(--atlas-gold);
+}
+.atlas-editor-heading p, .atlas-editor-fields fieldset > p, .atlas-visitor-preview > p,
+.atlas-editor-actions > p {
+  color: var(--atlas-muted);
+  font: .83rem/1.55 var(--theia-font-ui);
+}
+.atlas-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: clamp(.75rem, 2vw, 1.5rem);
+}
+.atlas-editor-fields { display: grid; gap: .65rem; }
+.atlas-editor-fields fieldset {
+  min-width: 0;
+  padding: .65rem .75rem .3rem;
+  border: 1px solid #8f6d4978;
+  border-radius: .25rem;
+  background: #201820;
+}
+.atlas-editor-fields legend {
+  padding-inline: .38rem;
+  color: var(--atlas-gold);
+  font: 600 1.27rem/1.1 var(--theia-font-display);
+}
+.atlas-editor-fields textarea {
+  display: block;
+  width: 100%;
+  padding: .5rem;
+  margin-top: .45rem;
+  color: #fff0d2;
+  background: #120f17;
+  border: 1px solid #8f6d49;
+  border-radius: .2rem;
+  resize: vertical;
+}
+.atlas-visibility, .atlas-editor-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem 1rem; }
+.atlas-visibility label, .atlas-visibility > span { font: .76rem/1.4 var(--theia-font-ui); }
+.atlas-visibility > span { color: var(--atlas-gold); }
+.atlas-visitor-preview {
+  align-self: start;
+  min-width: 0;
+  padding: .85rem;
+  color: #f4e6ca;
+  border: 1px solid var(--atlas-rule);
+  background: linear-gradient(150deg,#392332,#201721);
+  box-shadow: inset 0 0 0 3px #15101769;
+}
+.atlas-visitor-preview > p + p { margin-top: .65rem; }
+.atlas-conflict-values { display: grid; gap: .35rem; overflow-wrap: anywhere; }
+.atlas-conflict-values li { border-inline-start: 2px solid var(--atlas-rule); padding-inline-start: .6rem; }
+.atlas-editor [role="alert"] { color: #ffce93; }
+@media (min-width: 1050px) and (max-height: 800px) {
+  .atlas-layout { padding-block: .65rem; }
+  .atlas-title { padding-bottom: .45rem; margin-block-end: .45rem; }
+}
+@media (min-width: 1050px) and (max-height: 740px) {
+  .atlas-overview { gap: .4rem; }
+  .atlas-overview .atlas-frame-content img { width: min(100%, 6.25rem); }
+  .atlas-gallery--compact img { height: clamp(2.4rem, 4vw, 3.5rem); }
+  .atlas-gallery--element.atlas-gallery--compact img { height: clamp(1.8rem, 3.5vw, 3.15rem); }
+}
+@media (max-width: 850px) {
+  .atlas-editor-grid { grid-template-columns: minmax(0, 1fr); }
+}
