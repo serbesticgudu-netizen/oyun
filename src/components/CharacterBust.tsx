@@ -3,6 +3,7 @@
 import React, { Suspense, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls, useGLTF, Float } from '@react-three/drei'
+import { useReducedMotion } from 'framer-motion'
 import * as THREE from 'three'
 
 interface SocketItemProps {
@@ -29,11 +30,11 @@ interface BustProps {
   aksesuarUrl?: string | null
 }
 
-function BustScene({ bodyUrl, maskeUrl, aksesuarUrl }: BustProps) {
+function BustScene({ bodyUrl, maskeUrl, aksesuarUrl, animate }: BustProps & { animate: boolean }) {
   const groupRef = useRef<THREE.Group>(null)
 
   useFrame((_, delta) => {
-    if (groupRef.current) {
+    if (animate && groupRef.current) {
       groupRef.current.rotation.y += delta * 0.25
     }
   })
@@ -97,17 +98,19 @@ function BustScene({ bodyUrl, maskeUrl, aksesuarUrl }: BustProps) {
 }
 
 export default function CharacterBust({ bodyUrl, maskeUrl, aksesuarUrl }: BustProps) {
+  const animate = !useReducedMotion()
   return (
-    <div className="w-full h-full min-h-[300px] relative rounded-lg border border-white/10 overflow-hidden bg-gradient-to-b from-black via-fuchsia-950/20 to-black shadow-[0_0_30px_rgba(168,85,247,0.15)]">
-      <Canvas camera={{ position: [0, 0.2, 3.2], fov: 45 }} style={{ width: '100%', height: '100%' }}>
+    <div className="w-full h-full relative rounded-lg border border-white/10 overflow-hidden bg-gradient-to-b from-black via-fuchsia-950/20 to-black shadow-[0_0_30px_rgba(168,85,247,0.15)]">
+      <Canvas fallback={<p className="theia-model-status" role="alert">3B büst bu tarayıcıda görüntülenemiyor.</p>} camera={{ position: [0, 0.2, 3.2], fov: 45 }} style={{ width: '100%', height: '100%' }}>
         <ambientLight intensity={0.7} />
         <pointLight position={[-2.5, 2, 2]} intensity={2.5} color="#e879f9" />
         <pointLight position={[2.5, -1, -2]} intensity={2.0} color="#22d3ee" />
         <spotLight position={[0, 4, 2]} intensity={3.0} angle={0.5} penumbra={1} color="#fbbf24" />
 
         <Suspense fallback={null}>
-          <Float speed={1.2} rotationIntensity={0.15} floatIntensity={0.25}>
+          <Float enabled={animate} speed={1.2} rotationIntensity={0.15} floatIntensity={0.25}>
             <BustScene 
+              animate={animate}
               bodyUrl={bodyUrl}
               maskeUrl={maskeUrl}
               aksesuarUrl={aksesuarUrl}

@@ -1,6 +1,6 @@
 # THEIA arayüz tasarım sistemi
 
-Ana Portal, tasarım sisteminin ilk uygulamasıdır. `PortalShell` tema kökünü
+Ana Portal V2.4, THEIA tasarım sisteminin referans uygulamasıdır. `PortalShell` tema kökünü
 ve font değişkenlerini sağlar. `src/styles/theme.css` temel yüzey ve tipografi
 kurallarını, `src/styles/portal-v2.css` Portal bileşenleri ve yerleşimi tanımlar.
 
@@ -47,9 +47,22 @@ aktif navigasyon ve sekme bej mermer tablet, erişim kartları özgün bölüm
 SVG'lerini kullanır. Kabukta obsidyen, indigo ve Minos bordürü; sahnede mevcut
 kemer ve Ege manzarası kullanılır.
 
-1050 px üstünde üç sütun, altında doğal dikey akış kullanılır. Kısa ekranlarda
-hikâye metni panel içinde kayar ve sekme alanı sabit kalır. 767 px ve altında
-ana menü ve sekmeler satırlara bölünür ve temel kontrollerin hedefi en az 44 px.
+1050 px ve üzerinde üç sütun kullanılır. Masaüstünde hikâye paneli işlem ve
+sekme değişimlerinde sabit kalır, uzun metin panel içinde kayar. Daha dar
+ekranlarda hikâye metni bütünüyle sayfa akışındadır. 767 px ve altında
+ana menü ve sekmeler satırlara bölünür, erişim kartları tek sütunda yatay
+ikon ve metin dizilimiyle gösterilir, temel kontrollerin hedefi en az 44 px.
 Uzun kimlik bilgisi açılabilir ve klavyeyle kaydırılabilir. Odağı görünür tut,
 geçerli durumu metin veya semantikle belirt, dekorları etkileşim ağacından
 ve işaretçi olaylarından çıkar. Azaltılmış hareket tercihini koru.
+
+### Diğer ekranlarda kullanım
+
+- Görevler, Kişisel Arşiv ve Kadim Tabletler için `TheiaPanel`,
+  `TheiaTabs`, `TheiaStatusBadge` ve `TheiaEmptyState`.
+- Topluluk ve persona profilinde `TheiaNavigationItem` ve mevcut
+  `PortalMedallion` kimlik portresi örneği.
+- Pazar önizlemeleri için `TheiaModal`, `TheiaButton` ve gerekli yerde
+  Portal'daki 3B hata durumu örneği. 3B sahne kullanıcı modalı açınca yüklenir.
+- Bölüm girişlerinde `TheiaAccessCard`. Düğümlerde başlık ve kısa açıklama,
+  mevcut bölüm yollarına yönlendirme için kullanılır.

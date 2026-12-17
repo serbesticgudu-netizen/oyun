@@ -7,6 +7,8 @@ import '@/styles/theme.css'
 import '@/styles/portal-v2.css'
 import { PortalMedallion, PortalQuickAccess, PortalShell, PortalStage } from '@/components/portal/PortalArchitecture'
 import { portalFontClass } from '@/components/portal/portalFonts'
+import { TheiaModal } from '@/components/ui/TheiaModal'
+import PortalModelBoundary from '@/components/portal/PortalModelBoundary'
 import { TheiaButton, TheiaEmptyState, TheiaStatusBadge } from '@/components/ui/TheiaControls'
 import { TheiaIcon, TheiaPanel } from '@/components/ui/TheiaPanel'
 import { PortalHeader, PortalPersonalNavigation } from '@/components/portal/PortalNavigation'
@@ -22,14 +24,9 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import dynamic from 'next/dynamic'
 
-// 3D Büst Bileşeni (SSR Engelleyici) — bu sefer eksiksiz eklendi
 const CharacterBust = dynamic(() => import('@/components/CharacterBust'), {
   ssr: false,
-  loading: () => (
-    <div className="w-full h-full flex items-center justify-center bg-black/40">
-      <span className="text-fuchsia-400/30 text-xs tracking-widest uppercase animate-pulse">3D Büst Yükleniyor...</span>
-    </div>
-  )
+  loading: () => <p className="theia-model-status" role="status">3B büst yükleniyor…</p>,
 })
 
 type Profil = { rol?: string; is_admin?: boolean; yildiz_tozu: number }
@@ -389,14 +386,22 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
                   : <span key={label}>{label} yuvası boş</span>
               )}
             </div>
-            <TheiaButton className="theia-bust-toggle" aria-expanded={showBust} onClick={() => setShowBust(value => !value)}>
-              {showBust ? 'Büstü kapat' : '3B büstü göster'}
+            <TheiaButton className="theia-bust-toggle" aria-haspopup="dialog" onClick={() => setShowBust(true)}>
+              3B büstü göster
             </TheiaButton>
-            {showBust && <div className="theia-bust"><CharacterBust bodyUrl={null} maskeUrl={takiliMaske?.model_url} aksesuarUrl={takiliAksesuar?.model_url} /></div>}
           </TheiaPanel>
         </aside>
       </main>
 
+      {showBust && (
+        <TheiaModal title="3B büst" onClose={() => setShowBust(false)}>
+          <PortalModelBoundary>
+            <div className="theia-bust theia-bust--portrait">
+              <CharacterBust maskeUrl={takiliMaske?.model_url} aksesuarUrl={takiliAksesuar?.model_url} />
+            </div>
+          </PortalModelBoundary>
+        </TheiaModal>
+      )}
       {seciliEsya && (
         <EquipmentPreview name={seciliEsya.isim} description={seciliEsya.aciklama}
           modelUrl={seciliEsya.model_url} onClose={() => setSeciliEsya(null)}

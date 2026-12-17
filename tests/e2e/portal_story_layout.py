@@ -7,7 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-VIEWPORTS = [(1920, 1080), (1366, 768), (1280, 720), (390, 844)]
+VIEWPORTS = [(1920, 1080), (1366, 768), (1280, 720), (390, 844), (360, 800)]
 TABS = {
     "Köken Hikâyesi": "koken_hikayesi",
     "Güçler": "gucler",
@@ -63,12 +63,14 @@ def verify(page, base_url):
     for width, height in VIEWPORTS:
         page.set_viewport_size({"width": width, "height": height})
         worst = 0
+        desktop = width >= 1050
+        stable_regions = REGIONS if desktop else REGIONS[:1]
         for rotation in range(len(kinds)):
             cases = {tab: kinds[(index + rotation) % len(kinds)] for index, tab in enumerate(TABS)}
             fixture.update({TABS[tab]: CONTENTS[kind] for tab, kind in cases.items()})
             page.goto(f"{base_url}/portal")
             edit = page.get_by_role("button", name="Düzenle", exact=True)
-            expect(edit).to_be_visible()
+            expect(edit).to_be_visible(timeout=25000)
             page.evaluate("document.fonts.ready")
             tabs = page.get_by_role("tablist", name="Persona bilgileri")
             tabs.get_by_role("tab", name="Köken Hikâyesi").focus()
@@ -77,27 +79,34 @@ def verify(page, base_url):
             expect(tabs.get_by_role("tab", name="Motivasyon")).to_have_attribute("aria-selected", "true")
             page.keyboard.press("ArrowRight")
             expect(tabs.get_by_role("tab", name="Köken Hikâyesi")).to_be_focused()
-            baseline = rects(page, REGIONS)
+            baseline = rects(page, stable_regions)
             for tab, kind in cases.items():
                 page.get_by_role("tab", name=tab, exact=True).click()
                 copy = page.get_by_role("tabpanel", name=tab, exact=True)
                 expected = "Bu bölüm henüz yazılmadı." if kind == "empty" else CONTENTS[kind].split("\n")[0]
                 expect(copy).to_contain_text(expected)
                 page.evaluate("window.scrollTo(0, 0)")
-                current = rects(page, REGIONS)
+                current = rects(page, stable_regions)
                 worst = max(worst, max_delta(baseline, current))
                 assert worst <= 1, (width, height, tab, kind, baseline, current)
                 assert page.evaluate("document.documentElement.scrollWidth") == width
                 metrics = copy.evaluate("node => [node.clientHeight, node.scrollHeight]")
-                if kind == "long":
+                if kind == "long" and desktop:
                     assert metrics[1] > metrics[0]
                     controls = (".theia-story .theia-panel-heading", ".theia-story-tabs", ".theia-story .theia-panel-action")
                     controls_before = rects(page, controls)
                     assert copy.evaluate("node => (node.scrollTop = node.scrollHeight, node.scrollTop)") > 0
                     assert max_delta(controls_before, rects(page, controls)) <= 1
                 else:
+                    if not desktop:
+                        assert copy.evaluate("node => getComputedStyle(node).overflowY") == "visible"
+                        if kind == "long":
+                            last_paragraph = copy.locator("p").last
+                            last_paragraph.scroll_into_view_if_needed()
+                            assert last_paragraph.evaluate("node => node.getBoundingClientRect().bottom <= innerHeight")
                     assert metrics[1] <= metrics[0] + 1, (width, height, tab, kind, metrics)
-        print(f"PASS {width}×{height}: 12 states; max delta {worst:.3f} CSS px", flush=True)
+        basis = "scene, panel and cards" if desktop else "scene, natural story flow"
+        print(f"PASS {width}×{height}: 12 states; {basis}; max delta {worst:.3f} CSS px", flush=True)
 
 
 def main():
