@@ -111,3 +111,38 @@ Bu WebP kopyaları Portal’da görüntülenen boyutlar için hazırlandı. Yoll
 | `ornaments/symbols/amfora-fresk-sembolu-128w.webp` | 128 × 127 | 10,344 B |
 | `ornaments/symbols/pusula-fresk-128w.webp` | 128 × 127 | 9,504 B |
 | `ornaments/symbols/defne-fresk-sembolu-128w.webp` | 128 × 129 | 9,522 B |
+
+
+## Kimlik Atlası · Faz B
+
+Kaynak GitHub `fix/password-recovery` dalındaki `f7d6dd6` ağacı. WebP türevleri `public/theia/ui/identity-atlas/` altında. 25 uygulama varlığının tamamı mevcut. `existential-compass-concept.png` ve `identity-atlas-desktop-reference.png` yalnızca referans olarak incelendi. `identity-atlas-concept.png` bu ağaçta bulunmadı.
+
+Büstlerde gerçek alfa var. Kaynak kadrajı ve çerçevesiz tuval korundu. Guardian ve Mystic siluetlerinin üst ve alt sınırları kaynakta tuval kenarına kadar ulaşıyor. Kenar ekleme veya yeniden kadrajlama yapılmadı. Element mühürlerinin ve çerçevelerin koyu iç dolguları tasarımın opak parçasıdır. Niş ve iki taş dokusu opaktır.
+
+| Varlık | PNG (B) | WebP (B) | Boyut | Gerçek alfa |
+| --- | ---: | ---: | --- | --- |
+| `archetype-alchemist-640w.webp` | 2506694 | 143286 | 640×640 | Var |
+| `archetype-creator-640w.webp` | 2100619 | 114506 | 640×640 | Var |
+| `archetype-explorer-640w.webp` | 2370875 | 129910 | 640×640 | Var |
+| `archetype-guardian-640w.webp` | 2417038 | 129678 | 640×640 | Var |
+| `archetype-healer-640w.webp` | 2207392 | 133468 | 640×640 | Var |
+| `archetype-jester-640w.webp` | 2360191 | 136102 | 640×640 | Var |
+| `archetype-lover-640w.webp` | 2322378 | 129392 | 640×640 | Var |
+| `archetype-mystic-640w.webp` | 2255174 | 116426 | 640×640 | Var |
+| `archetype-rebel-640w.webp` | 2070429 | 118642 | 640×640 | Var |
+| `archetype-ruler-640w.webp` | 1820986 | 98962 | 640×640 | Var |
+| `archetype-sage-640w.webp` | 2188890 | 115242 | 640×640 | Var |
+| `archetype-warrior-640w.webp` | 2078965 | 113958 | 640×640 | Var |
+| `element-aer-640w.webp` | 2738101 | 138868 | 640×640 | Var |
+| `element-aither-640w.webp` | 2608532 | 140584 | 640×640 | Var |
+| `element-gaia-640w.webp` | 2892332 | 152894 | 640×640 | Var |
+| `element-hydor-640w.webp` | 2874124 | 150722 | 640×640 | Var |
+| `element-phos-640w.webp` | 2751632 | 141862 | 640×640 | Var |
+| `element-pyr-640w.webp` | 2755135 | 145404 | 640×640 | Var |
+| `element-skia-640w.webp` | 2679810 | 136064 | 640×640 | Var |
+| `existential-compass-frame-640w.webp` | 2363673 | 117950 | 640×640 | Var |
+| `obsidian-amethyst-matte-1024w.webp` | 2399242 | 85174 | 1024×1024 | Opak |
+| `obsidian-amethyst-raw-1024w.webp` | 3081176 | 205204 | 1024×1024 | Opak |
+| `obsidian-amethyst-tablet-1024w.webp` | 2918549 | 302116 | 1024×1024 | Var |
+| `persona-seal-frame-640w.webp` | 2594085 | 122060 | 640×640 | Var |
+| `physical-manifestation-niche-1024w.webp` | 3161395 | 404030 | 1024×1536 | Opak |
