@@ -313,7 +313,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
               : <p className="theia-identity-meta">{identityMeta}</p>}
             {karakter && <p className="theia-identity-status"><TheiaStatusBadge>{personaDurumEtiketleri[karakter.durum as PersonaDurumu] ?? 'İnceleme bekliyor'}</TheiaStatusBadge></p>}
           </div>
-          <PortalPersonalNavigation visitor={ziyaret} admin={profil?.is_admin} />
+          <PortalPersonalNavigation visitor={ziyaret} admin={profil?.is_admin} personaId={karakter?.id} />
           {ayFazi && <p className="theia-moon"><span aria-hidden="true">{ayFazi.sembol}</span> {ayFazi.isim}</p>}
           <span className="theia-rail-fresco" aria-hidden="true" />
         </aside>

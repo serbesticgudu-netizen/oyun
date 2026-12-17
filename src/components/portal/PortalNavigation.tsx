@@ -12,8 +12,9 @@ const destinations = [
   { href: '/magaza', label: 'Pazar', icon: 'pazar' },
 ]
 
-export function PortalHeader({ visitor, unread, account, onLogout }: {
+export function PortalHeader({ visitor, unread, account, onLogout, activePortal = true }: {
   visitor: boolean
+  activePortal?: boolean
   unread: number
   account?: React.ReactNode
   onLogout: () => void
@@ -36,7 +37,7 @@ export function PortalHeader({ visitor, unread, account, onLogout }: {
       </div>
       <nav aria-label="Ana navigasyon" className="theia-top-nav">
         {destinations.map(({ href, label }) => (
-          <TheiaNavigationItem key={href} href={href} current={href === '/portal' ? (visitor ? 'location' : 'page') : undefined}>
+          <TheiaNavigationItem key={href} href={href} current={activePortal && href === '/portal' ? (visitor ? 'location' : 'page') : undefined}>
             {label}
           </TheiaNavigationItem>
         ))}
@@ -45,11 +46,12 @@ export function PortalHeader({ visitor, unread, account, onLogout }: {
   )
 }
 
-export function PortalPersonalNavigation({ visitor, admin }: { visitor: boolean; admin?: boolean }) {
+export function PortalPersonalNavigation({ visitor, admin, personaId }: { visitor: boolean; admin?: boolean; personaId?: string }) {
   return (
     <nav className="theia-personal-nav" aria-label="Kişisel navigasyon">
       {!visitor && <TheiaNavigationItem href="/portal" icon="portal" current="page">Genel Bakış</TheiaNavigationItem>}
       {!visitor && <TheiaNavigationItem href="/karakter" icon="persona">Persona Başvurusu</TheiaNavigationItem>}
+      {personaId && <TheiaNavigationItem href={`/persona/${personaId}`} icon="persona">Kimlik Atlası</TheiaNavigationItem>}
       <TheiaNavigationItem href="/arsiv/kisisel" icon="kisisel-arsiv">Kişisel Arşiv</TheiaNavigationItem>
       <TheiaNavigationItem href="/arsiv" icon="arsiv">Kadim Arşiv</TheiaNavigationItem>
       {!visitor && admin && <TheiaNavigationItem href="/admin" icon="yonetim">Yönetim</TheiaNavigationItem>}

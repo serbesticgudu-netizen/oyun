@@ -233,6 +233,9 @@ export default function OyunArkadaslari() {
                   >
                     🔮 Profili Görüntüle
                   </Link>
+                  <Link href={`/persona/${detay.id}`} className="border border-white/20 px-4 py-2 text-center text-xs text-white/80">
+                    Kimlik Atlası
+                  </Link>
                 </div>
 
                 {/* SAĞ KOLON — Detaylar */}

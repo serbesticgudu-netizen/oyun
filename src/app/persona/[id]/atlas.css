@@ -1,0 +1,73 @@
+.theia-portal-v2.atlas-shell {
+  min-height: 100dvh;
+  background: linear-gradient(115deg,#201826bf,#130f18d4), url('/theia/ui/identity-atlas/obsidian-amethyst-matte-1024w.webp') center / 520px;
+  color: #f4e6ca;
+}
+.atlas-layout {
+  display: grid;
+  grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
+  gap: clamp(1rem, 3vw, 3rem);
+  max-width: 79rem;
+  margin: auto;
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+.atlas-rail {
+  align-self: start;
+  padding: .8rem;
+  border: 1px solid #87613d;
+  background: #1e1726;
+}
+.atlas-rail nav { display: grid; gap: .35rem; margin-block-end: .8rem; }
+.atlas-shell .atlas-rail button { min-height: 44px; text-align: start; }
+.atlas-shell .atlas-rail [aria-pressed="true"] { background: #52384f; color: #fff0ce; }
+.atlas-shell a:focus-visible, .atlas-shell button:focus-visible, .atlas-shell :is(textarea,input):focus-visible {
+  outline: 2px solid #a1723b;
+  outline-offset: 2px;
+}
+.atlas-shell a { text-underline-offset: .2em; }
+.atlas-layout a { text-decoration: underline; }
+.atlas-title { margin-block-end: 1rem; }
+.atlas-title p { color: #dbbc8e; font-family: var(--theia-font-ui); }
+.atlas-title h1 { font: 600 clamp(2.2rem, 5vw, 4rem)/1.1 var(--theia-font-display); }
+.atlas-identity { display: grid; gap: .7rem; margin-block: .65rem; }
+.atlas-identity dt { font: 600 .86rem var(--theia-font-ui); }
+.atlas-identity dd, .atlas-description { white-space: pre-wrap; }
+.atlas-shell .theia-panel { background: #ede0cb; }
+.atlas-shell .theia-panel-heading { background: #241b2a; }
+.atlas-shell .atlas-physical .theia-panel { background: #1e1726; color: #f4e6ca; }
+.atlas-editor { display: grid; gap: .8rem; margin-block: 1rem; }
+.atlas-field { display: grid; gap: .25rem; }
+.atlas-field textarea { background: #fff5df; border: 1px solid #87613d; padding: .5rem; resize: vertical; }
+.atlas-checkbox { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.atlas-manifestation {
+  min-height: 9rem;
+  display: grid;
+  place-items: end center;
+  border-bottom: 4px solid #87613d;
+  background: radial-gradient(ellipse at center bottom, #503548, #1c1625 75%);
+  color: #f4e6ca;
+}
+.atlas-niche {
+  position: relative;
+  margin-inline: auto;
+  width: min(100%, 26rem, 42dvh);
+  aspect-ratio: 2 / 3;
+  border-bottom: 0;
+  background: #21182a url('/theia/ui/identity-atlas/physical-manifestation-niche-1024w.webp') center / cover no-repeat;
+}
+.atlas-niche img {
+  position: absolute;
+  inset: 7% 4% auto;
+  width: 92%;
+  height: 79%;
+  object-fit: contain;
+  object-position: bottom center;
+}
+.atlas-frame { width: min(65%, 18rem); height: auto; margin: .6rem auto 1rem; }
+.atlas-manifestation .theia-empty-state { align-self: center; color: inherit; }
+.atlas-description { margin-block-start: .8rem; }
+@media (max-width: 767px) {
+  .atlas-layout { grid-template-columns: minmax(0, 1fr); }
+  .atlas-rail nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .atlas-shell .theia-button { min-height: 44px; }
+}
