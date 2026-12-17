@@ -16,7 +16,6 @@ type Kullanici = {
   created_at: string
 }
 
-const karakterSutunlari = 'id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, olusturma_yontemi, test_cevaplari, durum, iletisim_tercihi, created_at, kimlik_portresi_url, portal_portresi_url, tam_boy_portre_url, yeniden_inceleme_istendi'
 
 type Karakter = PersonaPortraits & {
   id: string
@@ -134,7 +133,7 @@ export default function Admin() {
 
       const [k, kar, gor, gk, duy, mag, sip] = await Promise.all([
         supabase.from('profiles').select('*').order('created_at', { ascending: false }),
-        supabase.from('karakterler').select(karakterSutunlari).order('created_at', { ascending: false }),
+        supabase.rpc('persona_basvuru_kayitlari').order('created_at', { ascending: false }),
         supabase.from('gecit_noktalari').select('*').order('created_at', { ascending: false }),
         supabase.from('gorev_kabulleri').select('*'),
         supabase.from('duyurular').select('*').order('yayin_tarihi', { ascending: false }),
@@ -172,25 +171,26 @@ export default function Admin() {
     }
     const supabase = createClient()
     const { data, error } = await supabase.from('karakterler').update({ durum: yeniDurum })
-      .eq('id', id).select('durum, yeniden_inceleme_istendi').single()
+      .eq('id', id).select('durum').single()
     if (error || !data) {
       alert(error?.message === 'THEIA_APPROVED_PERSONA_NAME_REQUIRED'
         ? 'Personayı onaylamak için karakter adı gerekli.'
         : 'Persona durumu güncellenemedi.')
       return
     }
-    setKarakterler(prev => prev.map(k => k.id === id ? { ...k, ...data } : k))
-    setSeciliKarakter(prev => prev?.id === id ? { ...prev, ...data } : prev)
+    const review = { durum: data.durum, yeniden_inceleme_istendi: karakter?.durum === data.durum && Boolean(karakter?.yeniden_inceleme_istendi) }
+    setKarakterler(prev => prev.map(k => k.id === id ? { ...k, ...review } : k))
+    setSeciliKarakter(prev => prev?.id === id ? { ...prev, ...review } : prev)
   }
 
   async function personaPortresiGuncelle(field: PortraitField, path: string | null) {
     if (!seciliKarakter) return
     const id = seciliKarakter.id
     const { data, error } = await createClient().from('karakterler').update({ [field]: path })
-      .eq('id', id).select(karakterSutunlari).single()
+      .eq('id', id).select(field).single()
     if (error || !data) throw new Error('Portre referansı kaydedilemedi.')
-    setKarakterler(prev => prev.map(k => k.id === id ? data as Karakter : k))
-    setSeciliKarakter(prev => prev?.id === id ? data as Karakter : prev)
+    setKarakterler(prev => prev.map(k => k.id === id ? { ...k, [field]: path } : k))
+    setSeciliKarakter(prev => prev?.id === id ? { ...prev, [field]: path } : prev)
   }
 
   async function gorevDurumGuncelle(kullanici_id: string, gorev_id: string, yeniDurum: string) {

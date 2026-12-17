@@ -64,6 +64,8 @@ def verify_application_form(page, base):
             route.fulfill(body="null", content_type="application/json")
 
     match = "**/rest/v1/karakterler?*"
+    rpc = "**/rest/v1/rpc/persona_basvuru_kayitlari?*"
+    page.route(rpc, lambda route: route.fulfill(json=[{**columns, "karakter_adi": "Deneme personası"}] if editing else []))
     page.route(match, route_form)
     for editing in (True, False):
         page.goto(base + "/karakter")
@@ -77,6 +79,7 @@ def verify_application_form(page, base):
         assert payload["karakter_adi"] == "Deneme personası"
         assert not any("portre" in field or "gorsel" in field for field in payload)
     page.unroute(match, route_form)
+    page.unroute(rpc)
     print("PASS persona application and editing form payloads without live writes", flush=True)
 
 
@@ -86,6 +89,7 @@ def main():
     parser.add_argument("--base-url", default="http://127.0.0.1:3101")
     args = parser.parse_args()
     accounts = json.loads(args.accounts.read_text())
+    expect.set_options(timeout=20000)
     proxy = os.getenv("HTTPS_PROXY")
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(

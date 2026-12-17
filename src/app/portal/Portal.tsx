@@ -135,9 +135,14 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
         let hedef = eslesenler?.length === 1 ? eslesenler[0] : null
 
         if (!error && !hedef && !eslesenler?.length && !profilId && kullaniciIdDeseni.test(profilAdi)) {
-          const { data } = await supabase.from('karakterler').select(profilKarakterAlanlari)
-            .eq('kullanici_id', profilAdi).maybeSingle()
-          hedef = data
+          const { data: persona } = await supabase.from('karakterler').select(profilKarakterAlanlari)
+            .eq('id', profilAdi).maybeSingle()
+          if (persona) hedef = persona
+          else {
+            const { data } = await supabase.from('karakterler').select(profilKarakterAlanlari)
+              .eq('kullanici_id', profilAdi).maybeSingle()
+            hedef = data
+          }
         }
         if (!hedef) { setYukleniyor(false); return }
         hedefId = hedef.kullanici_id

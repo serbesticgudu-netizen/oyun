@@ -3,25 +3,27 @@
 import PersonaImage from '@/components/persona/PersonaImage'
 import type { PersonaPortraits } from '@/lib/persona-portrait'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { portalProfilAdresi } from '@/lib/portal-profil'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-type Karakter = PersonaPortraits & {
+type PersonaCard = {
   id: string
-  kullanici_id: string
-  karakter_adi: string
-  tur: string
-  koken: string
+  karakter_adi: string | null
+  koken: string | null
+  durum: string
+  kimlik_portresi_url: string | null
+}
+
+type Karakter = PersonaCard & PersonaPortraits & {
+  tur: string | null
   koken_hikayesi: string
   gucler: string
   zayifliklar: string
   motivasyon: string
-  durum: string
 }
 
 const durumStilleri: Record<string, { renk: string; etiket: string; bg: string }> = {
@@ -48,10 +50,14 @@ const MarkdownComponents = {
 }
 
 export default function OyunArkadaslari() {
-  const [karakterler, setKarakterler] = useState<Karakter[]>([])
+  const [karakterler, setKarakterler] = useState<PersonaCard[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
   const [tamBoy, setTamBoy] = useState(false)
-  const [seciliKarakter, setSeciliKarakter] = useState<Karakter | null>(null)
+  const [seciliKarakter, setSeciliKarakter] = useState<PersonaCard | null>(null)
+  const [detay, setDetay] = useState<Karakter | null>(null)
+  const [detayHata, setDetayHata] = useState(false)
+  const [listeHata, setListeHata] = useState(false)
+  const detayIstegi = useRef(0)
   const [aramaMetni, setAramaMetni] = useState('')
   const [filtreliKoken, setFiltreliKoken] = useState<string | null>(null)
   const router = useRouter()
@@ -66,18 +72,38 @@ export default function OyunArkadaslari() {
       }
 
       const { data: p } = await supabase.from('profiles').select('rol, is_admin').eq('id', user.id).single()
-      if (!p || (p.rol !== 'kabileli' && !p.is_admin)) {
+      if (!p || (!['oyun_arkadasi', 'kabileli'].includes(p.rol) && !p.is_admin)) {
         router.push('/portal')
         return
       }
 
-      const { data: tumKarakterler } = await supabase.from('karakterler').select('id, kullanici_id, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, durum, kimlik_portresi_url, portal_portresi_url, tam_boy_portre_url').order('karakter_adi')
-
+      const { data: tumKarakterler, error } = await supabase.from('karakterler')
+        .select('id, karakter_adi, koken, durum, kimlik_portresi_url').order('karakter_adi')
+      setListeHata(Boolean(error))
       setKarakterler(tumKarakterler ?? [])
       setYukleniyor(false)
     }
     yukle()
   }, [router])
+
+  async function detayAc(karakter: PersonaCard) {
+    const istek = ++detayIstegi.current
+    setTamBoy(false)
+    setSeciliKarakter(karakter)
+    setDetay(null)
+    setDetayHata(false)
+    const { data, error } = await createClient().from('karakterler')
+      .select('id, karakter_adi, koken, durum, kimlik_portresi_url, tur, koken_hikayesi, gucler, zayifliklar, motivasyon, portal_portresi_url, tam_boy_portre_url')
+      .eq('id', karakter.id).maybeSingle()
+    if (istek !== detayIstegi.current) return
+    if (error || !data) setDetayHata(true)
+    else setDetay(data)
+  }
+
+  function detayKapat() {
+    detayIstegi.current++
+    setSeciliKarakter(null)
+  }
 
   if (yukleniyor) {
     return (
@@ -87,10 +113,10 @@ export default function OyunArkadaslari() {
     )
   }
 
-  const tumKokenler = [...new Set(karakterler.map(k => k.koken).filter(Boolean))]
+  const tumKokenler = [...new Set(karakterler.map(k => k.koken).filter((koken): koken is string => Boolean(koken)))]
 
   const filtrelenmisKarakterler = karakterler.filter(k => {
-    const aramaEslesmesi = aramaMetni.trim() === '' || k.karakter_adi.toLowerCase().includes(aramaMetni.toLowerCase())
+    const aramaEslesmesi = aramaMetni.trim() === '' || (k.karakter_adi ?? '').toLowerCase().includes(aramaMetni.toLowerCase())
     const kokenEslesmesi = !filtreliKoken || k.koken === filtreliKoken
 
     return aramaEslesmesi && kokenEslesmesi
@@ -141,19 +167,19 @@ export default function OyunArkadaslari() {
         </div>
 
         {/* Karakter Grid */}
-        {filtrelenmisKarakterler.length > 0 ? (
+        {listeHata ? <p role="alert">Persona dizini yüklenemedi. Sayfayı yenileyip tekrar dene.</p> : filtrelenmisKarakterler.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
             {filtrelenmisKarakterler.map(karakter => (
-              <button key={karakter.id} onClick={() => { setTamBoy(false); setSeciliKarakter(karakter) }} className="group flex flex-col gap-3 text-left">
+              <button key={karakter.id} onClick={() => void detayAc(karakter)} className="group flex flex-col gap-3 text-left">
                 <div className="relative aspect-square w-full bg-black/20 border border-white/10 rounded-md overflow-hidden group-hover:border-fuchsia-400/50 transition-all">
                   <PersonaImage path={karakter.kimlik_portresi_url}
-                    loading="lazy" width={200} height={200} alt={karakter.karakter_adi}
+                    loading="lazy" width={200} height={200} alt={karakter.karakter_adi ?? ''}
                     className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                     fallback={<span className="grid h-full place-items-center text-fuchsia-400/20 text-4xl">✦</span>} />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
                 </div>
                 <div className="flex flex-col">
-                  <h3 className="text-white/80 tracking-wider group-hover:text-white transition-colors">{karakter.karakter_adi}</h3>
+                  <h3 className="text-white/80 tracking-wider group-hover:text-white transition-colors">{karakter.karakter_adi || 'İsimsiz persona'}</h3>
                   <div className="flex items-baseline gap-2">
                     <span className="text-cyan-400/40 text-xs tracking-widest">{karakter.koken}</span>
                     {durumStilleri[karakter.durum] && (
@@ -176,21 +202,23 @@ export default function OyunArkadaslari() {
 
       {/* DETAY MODALI */}
       {seciliKarakter && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setSeciliKarakter(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={detayKapat}>
           <div className="fixed inset-0 bg-black/80 backdrop-blur-sm" />
           <div className="relative z-10 w-full max-w-3xl max-h-[90vh] bg-black border border-fuchsia-500/30 rounded-lg shadow-2xl shadow-fuchsia-500/10 flex flex-col" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between p-6 border-b border-white/10">
-              <h2 className="text-white text-xl tracking-widest uppercase">{seciliKarakter.karakter_adi}</h2>
-<button onClick={() => setSeciliKarakter(null)} className="text-white/40 hover:text-white transition-colors text-2xl">×</button>
+              <h2 className="text-white text-xl tracking-widest uppercase">{seciliKarakter.karakter_adi || 'İsimsiz persona'}</h2>
+<button onClick={detayKapat} className="text-white/40 hover:text-white transition-colors text-2xl">×</button>
             </div>
+            {detayHata ? <p className="p-6 text-white" role="alert">Persona detayı yüklenemedi.</p>
+              : !detay ? <p className="p-6 text-white" role="status">Persona detayı yükleniyor…</p> : (
             <div className="p-6 flex-1 overflow-y-auto flex flex-col gap-5">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 
                 {/* SOL KOLON — Fotoğraf ve "Profili Görüntüle" Butonu */}
                 <div className="md:col-span-1 flex flex-col gap-3">
                   <div className={`w-full ${tamBoy ? 'aspect-[2/3]' : 'aspect-[4/5]'} bg-black/20 border border-white/10 rounded-md overflow-hidden shrink-0`}>
-                    <PersonaImage path={tamBoy ? seciliKarakter.tam_boy_portre_url : seciliKarakter.portal_portresi_url}
-                      width={320} height={tamBoy ? 480 : 400} alt={seciliKarakter.karakter_adi}
+                    <PersonaImage path={tamBoy ? detay.tam_boy_portre_url : detay.portal_portresi_url}
+                      width={320} height={tamBoy ? 480 : 400} alt={detay.karakter_adi ?? ''}
                       className="w-full h-full object-contain"
                       fallback={<span className="grid h-full place-items-center text-white/40 text-sm">Görsel yok</span>} />
                   </div>
@@ -200,7 +228,7 @@ export default function OyunArkadaslari() {
                   </button>
                   {/* YENİ: DİNAMİK PROFİL GÖRÜNTÜLEME BUTONU */}
                   <Link 
-                    href={portalProfilAdresi(seciliKarakter.kullanici_id, seciliKarakter.karakter_adi, karakterler)}
+                    href={`/portal/${detay.id}`}
                     className="border border-fuchsia-500/40 text-fuchsia-300 px-4 py-2 text-[10px] tracking-widest uppercase hover:bg-fuchsia-500/10 text-center rounded transition-all shrink-0 bg-black"
                   >
                     🔮 Profili Görüntüle
@@ -209,8 +237,8 @@ export default function OyunArkadaslari() {
 
                 {/* SAĞ KOLON — Detaylar */}
                 <div className="md:col-span-2 flex flex-col gap-4">
-                  <div><p className="text-white/30 text-xs tracking-widest uppercase">Tür</p><p className="text-white/70">{seciliKarakter.tur}</p></div>
-                  <div><p className="text-white/30 text-xs tracking-widest uppercase">Köken</p><p className="text-white/70 capitalize">{seciliKarakter.koken}</p></div>
+                  <div><p className="text-white/30 text-xs tracking-widest uppercase">Tür</p><p className="text-white/70">{detay.tur}</p></div>
+                  <div><p className="text-white/30 text-xs tracking-widest uppercase">Köken</p><p className="text-white/70 capitalize">{detay.koken}</p></div>
                 </div>
               </div>
               
@@ -218,10 +246,10 @@ export default function OyunArkadaslari() {
               
               {/* Hikaye Detayları */}
               {([
-                ['Köken Hikayesi', seciliKarakter.koken_hikayesi], 
-                ['Güçler', seciliKarakter.gucler], 
-                ['Zayıflıklar', seciliKarakter.zayifliklar], 
-                ['Motivasyon', seciliKarakter.motivasyon]
+                ['Köken Hikayesi', detay.koken_hikayesi],
+                ['Güçler', detay.gucler],
+                ['Zayıflıklar', detay.zayifliklar],
+                ['Motivasyon', detay.motivasyon]
               ] as const).filter(([, v]) => v).map(([label, value]) => (
                 <div key={label} className="flex flex-col gap-1">
                   <span className="text-fuchsia-400/50 text-sm tracking-widest uppercase">{label}</span>
@@ -233,6 +261,7 @@ export default function OyunArkadaslari() {
                 </div>
               ))}
             </div>
+            )}
           </div>
         </div>
       )}

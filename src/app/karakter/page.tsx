@@ -70,7 +70,18 @@ const sorular = [
 
 type Mod = 'secim' | 'form' | 'test' | 'durum'
 type Basvuru = { id: string; durum: PersonaDurumu; olusturma_yontemi: 'form' | 'test' | null; yeniden_inceleme_istendi: boolean }
-const durumAlanlari = 'id, durum, olusturma_yontemi, yeniden_inceleme_istendi'
+type BasvuruKaydi = Basvuru & {
+  karakter_adi: string | null
+  tur: string | null
+  koken: string | null
+  koken_hikayesi: string | null
+  gucler: string | null
+  zayifliklar: string | null
+  motivasyon: string | null
+  test_cevaplari: Record<number, string> | null
+  iletisim_tercihi: string | null
+}
+const durumAlanlari = 'id, durum'
 
 export default function KarakterOlustur() {
   const [mod, setMod] = useState<Mod>('secim')
@@ -103,9 +114,8 @@ export default function KarakterOlustur() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!aktif) return
       if (!user) { router.replace('/giris'); return }
-      const { data, error } = await supabase.from('karakterler')
-        .select(`${durumAlanlari}, karakter_adi, tur, koken, koken_hikayesi, gucler, zayifliklar, motivasyon, test_cevaplari, iletisim_tercihi`)
-        .eq('kullanici_id', user.id).maybeSingle()
+      const { data, error } = await supabase.rpc('persona_basvuru_kayitlari')
+        .eq('kullanici_id', user.id).maybeSingle().overrideTypes<BasvuruKaydi, { merge: false }>()
       if (!aktif) return
       if (error) {
         setMesaj('Persona bilgileri yüklenemedi. Sayfayı yenileyip tekrar dene.')
@@ -161,7 +171,7 @@ export default function KarakterOlustur() {
             : 'Persona kaydedilemedi. Tekrar dene.')
         return
       }
-      setBasvuru(data as Basvuru)
+      setBasvuru({ ...data, olusturma_yontemi: yontem, yeniden_inceleme_istendi: basvuru?.yeniden_inceleme_istendi ?? false } as Basvuru)
       setTelefon('')
       setMod('durum')
     } finally {
@@ -177,7 +187,7 @@ export default function KarakterOlustur() {
       const { data, error } = await createClient().from('karakterler').update({ yeniden_inceleme_istendi: true })
         .eq('id', basvuru.id).eq('durum', 'reddedildi').select(durumAlanlari).single()
       if (error || !data) setMesaj('İnceleme talebi kaydedilemedi. Sayfayı yenileyip tekrar dene.')
-      else setBasvuru(data as Basvuru)
+      else setBasvuru({ ...basvuru, yeniden_inceleme_istendi: true })
     } finally {
       setYukleniyor(false)
     }
