@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { TheiaIcon } from '@/components/ui/TheiaPanel'
 
+import { TheiaButton, TheiaNavigationItem } from '@/components/ui/TheiaControls'
+
 const destinations = [
   { href: '/portal', label: 'Portal', icon: 'portal' },
   { href: '/harita', label: 'Harita', icon: 'harita' },
@@ -29,14 +31,14 @@ export function PortalHeader({ visitor, unread, account, onLogout }: {
           </Link>
           {visitor
             ? <Link href="/portal" className="theia-header-link">Portalım</Link>
-            : <button onClick={onLogout} className="theia-header-link">Çıkış</button>}
+            : <TheiaButton onClick={onLogout} className="theia-header-link">Çıkış</TheiaButton>}
         </div>
       </div>
       <nav aria-label="Ana navigasyon" className="theia-top-nav">
         {destinations.map(({ href, label }) => (
-          <Link key={href} href={href} aria-current={href === '/portal' && !visitor ? 'page' : undefined}>
+          <TheiaNavigationItem key={href} href={href} current={href === '/portal' ? (visitor ? 'location' : 'page') : undefined}>
             {label}
-          </Link>
+          </TheiaNavigationItem>
         ))}
       </nav>
     </header>
@@ -46,11 +48,11 @@ export function PortalHeader({ visitor, unread, account, onLogout }: {
 export function PortalPersonalNavigation({ visitor, admin }: { visitor: boolean; admin?: boolean }) {
   return (
     <nav className="theia-personal-nav" aria-label="Kişisel navigasyon">
-      {!visitor && <Link href="/portal" aria-current="page"><TheiaIcon name="portal" /> Genel Bakış</Link>}
-      {!visitor && <Link href="/karakter"><TheiaIcon name="persona" /> Persona Başvurusu</Link>}
-      <Link href="/arsiv/kisisel"><TheiaIcon name="kisisel-arsiv" /> Kişisel Arşiv</Link>
-      <Link href="/arsiv"><TheiaIcon name="arsiv" /> Kadim Arşiv</Link>
-      {!visitor && admin && <Link href="/admin"><TheiaIcon name="yonetim" /> Yönetim</Link>}
+      {!visitor && <TheiaNavigationItem href="/portal" icon="portal" current="page">Genel Bakış</TheiaNavigationItem>}
+      {!visitor && <TheiaNavigationItem href="/karakter" icon="persona">Persona Başvurusu</TheiaNavigationItem>}
+      <TheiaNavigationItem href="/arsiv/kisisel" icon="kisisel-arsiv">Kişisel Arşiv</TheiaNavigationItem>
+      <TheiaNavigationItem href="/arsiv" icon="arsiv">Kadim Arşiv</TheiaNavigationItem>
+      {!visitor && admin && <TheiaNavigationItem href="/admin" icon="yonetim">Yönetim</TheiaNavigationItem>}
     </nav>
   )
 }

@@ -1,10 +1,9 @@
-import Image from 'next/image'
 import PersonaImage from '@/components/persona/PersonaImage'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { TheiaIcon } from '@/components/ui/TheiaPanel'
 
-const ornaments = '/theia/ui/ornaments'
+import { TheiaAccessCard } from '@/components/ui/TheiaControls'
 
 export function PortalShell({ children, fontClass }: { children: ReactNode; fontClass: string }) {
   return <div data-theia-theme="portal" className={`theia-portal theia-portal-v2 ${fontClass}`}>{children}</div>
@@ -34,27 +33,20 @@ export function PortalStage({ portrait, name }: { portrait?: string | null; name
         <span className="theia-stage-arch" aria-hidden="true" />
       </div>
       <span className="theia-stage-vase" aria-hidden="true" />
-      <span className="theia-stage-olive" aria-hidden="true" />
     </section>
   )
 }
 
 const routes = [
-  { href: '/arsiv/kisisel', title: 'Kişisel Arşiv', description: 'Ziyaretlerin ve görev geçmişin', symbol: 'amfora-fresk-sembolu-128w' },
-  { href: '/arsiv/tabletler', title: 'Kadim Tabletler', description: 'Theia’nın kadim kayıtları', symbol: 'pusula-fresk-128w' },
-  { href: '/magaza', title: 'Theia Pazarı', description: 'Kostüm ve artefaktlar', symbol: 'defne-fresk-sembolu-128w' },
+  { href: '/arsiv/kisisel', title: 'Kişisel Arşiv', description: 'Ziyaretlerin ve görev geçmişin', icon: 'kisisel-arsiv' },
+  { href: '/arsiv/tabletler', title: 'Kadim Tabletler', description: 'Theia’nın kadim kayıtları', icon: 'kadim-tabletler' },
+  { href: '/magaza', title: 'Theia Pazarı', description: 'Kostüm ve artefaktlar', icon: 'pazar' },
 ]
 
 export function PortalQuickAccess() {
   return (
     <nav className="theia-quick" aria-label="Hızlı erişim">
-      {routes.map(({ href, title, description, symbol }) => (
-        <Link key={href} href={href}>
-          <Image unoptimized width={54} height={54} src={`${ornaments}/symbols/${symbol}.webp`} alt="" />
-          <span className="theia-quick-copy"><strong>{title}</strong><small>{description}</small></span>
-          <span className="theia-quick-arrow" aria-hidden="true">→</span>
-        </Link>
-      ))}
+      {routes.map(route => <TheiaAccessCard key={route.href} {...route} />)}
     </nav>
   )
 }

@@ -32,7 +32,7 @@ def rects(page, selectors):
         selector: page.locator(selector).evaluate(
             """node => {
                 const {x, y, width, height} = node.getBoundingClientRect();
-                return {x, y, width, height};
+                return {x: x + window.scrollX, y: y + window.scrollY, width, height};
             }"""
         )
         for selector in selectors
@@ -62,9 +62,7 @@ def verify(page, base_url):
     kinds = tuple(CONTENTS)
     for width, height in VIEWPORTS:
         page.set_viewport_size({"width": width, "height": height})
-        baseline = None
         worst = 0
-        desktop = width >= 1050
         for rotation in range(len(kinds)):
             cases = {tab: kinds[(index + rotation) % len(kinds)] for index, tab in enumerate(TABS)}
             fixture.update({TABS[tab]: CONTENTS[kind] for tab, kind in cases.items()})
@@ -72,19 +70,26 @@ def verify(page, base_url):
             edit = page.get_by_role("button", name="Düzenle", exact=True)
             expect(edit).to_be_visible()
             page.evaluate("document.fonts.ready")
+            tabs = page.get_by_role("tablist", name="Persona bilgileri")
+            tabs.get_by_role("tab", name="Köken Hikâyesi").focus()
+            page.keyboard.press("End")
+            expect(tabs.get_by_role("tab", name="Motivasyon")).to_be_focused()
+            expect(tabs.get_by_role("tab", name="Motivasyon")).to_have_attribute("aria-selected", "true")
+            page.keyboard.press("ArrowRight")
+            expect(tabs.get_by_role("tab", name="Köken Hikâyesi")).to_be_focused()
+            baseline = rects(page, REGIONS)
             for tab, kind in cases.items():
-                page.get_by_role("button", name=tab, exact=True).click()
-                copy = page.get_by_role("region", name=tab, exact=True)
+                page.get_by_role("tab", name=tab, exact=True).click()
+                copy = page.get_by_role("tabpanel", name=tab, exact=True)
                 expected = "Bu bölüm henüz yazılmadı." if kind == "empty" else CONTENTS[kind].split("\n")[0]
                 expect(copy).to_contain_text(expected)
                 page.evaluate("window.scrollTo(0, 0)")
-                current = rects(page, REGIONS if desktop else REGIONS[:1])
-                baseline = baseline or current
+                current = rects(page, REGIONS)
                 worst = max(worst, max_delta(baseline, current))
                 assert worst <= 1, (width, height, tab, kind, baseline, current)
                 assert page.evaluate("document.documentElement.scrollWidth") == width
                 metrics = copy.evaluate("node => [node.clientHeight, node.scrollHeight]")
-                if desktop and kind == "long":
+                if kind == "long":
                     assert metrics[1] > metrics[0]
                     controls = (".theia-story .theia-panel-heading", ".theia-story-tabs", ".theia-story .theia-panel-action")
                     controls_before = rects(page, controls)

@@ -278,5 +278,5 @@
   .theia-quick { gap: .35rem; }
   .theia-quick a { flex-wrap: wrap; justify-content: center; gap: .18rem; text-align: center; padding-inline: .2rem; font-size: .84rem; }
   .theia-quick a .theia-icon { width: 1.25em; }
-  .theia-quick a span:last-child { display: none; }
+  .theia-quick a > span:last-child { display: none; }
 }

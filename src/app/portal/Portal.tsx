@@ -7,12 +7,13 @@ import '@/styles/theme.css'
 import '@/styles/portal-v2.css'
 import { PortalMedallion, PortalQuickAccess, PortalShell, PortalStage } from '@/components/portal/PortalArchitecture'
 import { portalFontClass } from '@/components/portal/portalFonts'
+import { TheiaButton, TheiaEmptyState, TheiaStatusBadge } from '@/components/ui/TheiaControls'
 import { TheiaIcon, TheiaPanel } from '@/components/ui/TheiaPanel'
 import { PortalHeader, PortalPersonalNavigation } from '@/components/portal/PortalNavigation'
 import PortalStoryTabs, { portalStoryLabels, type PortalPanel } from '@/components/portal/PortalStoryTabs'
 
 import { ayFaziniHesapla, AyFazi } from '@/lib/ay'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import Link from 'next/link'
 import { personaDurumEtiketleri, type PersonaDurumu } from '@/lib/persona'
@@ -86,6 +87,7 @@ const profilKarakterAlanlari = 'id, kullanici_id, karakter_adi, tur, koken, koke
 
 export default function Portal({ profilAdi, profilId }: { profilAdi?: string; profilId?: string }) {
   const ziyaret = profilAdi !== undefined
+  const storyId = useId()
   const [profil, setProfil] = useState<Profil | null>(null)
   const [karakter, setKarakter] = useState<Karakter | null>(null)
   const [yukleniyor, setYukleniyor] = useState(true)
@@ -280,6 +282,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
     </main>
   )
 
+  const identityMeta = [karakter?.tur, karakter?.koken].filter(Boolean).join(' · ')
   const personaAdi = karakter?.karakter_adi?.trim() || 'İsimsiz persona'
   const storyFields = {
     hikaye: karakter?.koken_hikayesi,
@@ -300,8 +303,13 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
             {ziyaret && <Link href="/portal" className="theia-return">← Portal’a dön</Link>}
             <PortalMedallion portrait={karakter?.kimlik_portresi_url} />
             <h1>{karakter ? personaAdi : 'Persona'}</h1>
-            {karakter && <p className="theia-identity-meta">{[karakter.tur, karakter.koken].filter(Boolean).join(' · ')}</p>}
-            {karakter && <p className="theia-identity-status">{personaDurumEtiketleri[karakter.durum as PersonaDurumu] ?? 'İnceleme bekliyor'}</p>}
+            {identityMeta.length > 64
+              ? <details className="theia-identity-details">
+                  <summary>Persona bilgileri</summary>
+                  <p className="theia-scroll" tabIndex={0}>{identityMeta}</p>
+                </details>
+              : <p className="theia-identity-meta">{identityMeta}</p>}
+            {karakter && <p className="theia-identity-status"><TheiaStatusBadge>{personaDurumEtiketleri[karakter.durum as PersonaDurumu] ?? 'İnceleme bekliyor'}</TheiaStatusBadge></p>}
           </div>
           <PortalPersonalNavigation visitor={ziyaret} admin={profil?.is_admin} />
           {ayFazi && <p className="theia-moon"><span aria-hidden="true">{ayFazi.sembol}</span> {ayFazi.isim}</p>}
@@ -313,26 +321,30 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
 
           {karakter && (
             <div className="theia-story">
-              <TheiaPanel title={portalStoryLabels[aktifPanel]} icon="kadim-tabletler"
+              <TheiaPanel variant="tablet" title={portalStoryLabels[aktifPanel]} icon="kadim-tabletler"
                 action={!ziyaret && profil?.is_admin && !isEditing
-                  ? <button className="theia-panel-action" onClick={handleEditToggle}>Düzenle</button>
+                  ? <TheiaButton className="theia-panel-action" onClick={handleEditToggle}>Düzenle</TheiaButton>
                   : undefined}>
-                <PortalStoryTabs aktifPanel={aktifPanel} onPanelChange={setAktifPanel} />
-                <div className="theia-story-copy theia-scroll" tabIndex={0} role="region" aria-label={portalStoryLabels[aktifPanel]}>
-                  {isEditing && editedKarakter ? (
-                    <div className="theia-edit">
-                      <label>Tür<input value={editedKarakter.tur ?? ''} onChange={e => setEditedKarakter({ ...editedKarakter, tur: e.target.value })} /></label>
-                      <label>Köken<input value={editedKarakter.koken ?? ''} onChange={e => setEditedKarakter({ ...editedKarakter, koken: e.target.value })} /></label>
-                      <label className="theia-edit-story">{portalStoryLabels[aktifPanel]}<textarea rows={4} value={editedKarakter[storyKeys[aktifPanel]] ?? ''} onChange={e => setEditedKarakter({ ...editedKarakter, [storyKeys[aktifPanel]]: e.target.value })} /></label>
-                      <div className="theia-edit-actions">
-                        <button disabled={isSaving} onClick={handleSave}>{isSaving ? 'Kaydediliyor…' : 'Kaydet'}</button>
-                        <button onClick={handleEditToggle}>İptal</button>
+                <PortalStoryTabs id={storyId} aktifPanel={aktifPanel} onPanelChange={setAktifPanel} />
+                {(Object.keys(portalStoryLabels) as PortalPanel[]).map(panel => (
+                  <div key={panel} className={panel === aktifPanel ? 'theia-story-copy theia-scroll' : undefined}
+                    tabIndex={panel === aktifPanel ? 0 : undefined} role="tabpanel" hidden={panel !== aktifPanel}
+                    id={`${storyId}-panel-${panel}`} aria-labelledby={`${storyId}-${panel}`}>
+                    {panel === aktifPanel && (isEditing && editedKarakter ? (
+                      <div className="theia-edit">
+                        <label>Tür<input className="theia-input" value={editedKarakter.tur ?? ''} onChange={e => setEditedKarakter({ ...editedKarakter, tur: e.target.value })} /></label>
+                        <label>Köken<input className="theia-input" value={editedKarakter.koken ?? ''} onChange={e => setEditedKarakter({ ...editedKarakter, koken: e.target.value })} /></label>
+                        <label className="theia-edit-story">{portalStoryLabels[aktifPanel]}<textarea className="theia-input" rows={4} value={editedKarakter[storyKeys[aktifPanel]] ?? ''} onChange={e => setEditedKarakter({ ...editedKarakter, [storyKeys[aktifPanel]]: e.target.value })} /></label>
+                        <div className="theia-edit-actions">
+                          <TheiaButton variant="primary" disabled={isSaving} onClick={handleSave}>{isSaving ? 'Kaydediliyor…' : 'Kaydet'}</TheiaButton>
+                          <TheiaButton onClick={handleEditToggle}>İptal</TheiaButton>
+                        </div>
                       </div>
-                    </div>
-                  ) : storyFields[aktifPanel] ? (
-                    <ReactMarkdown remarkPlugins={[remarkGfm]} components={MarkdownComponents}>{storyFields[aktifPanel]}</ReactMarkdown>
-                  ) : <p>Bu bölüm henüz yazılmadı.</p>}
-                </div>
+                    ) : storyFields[aktifPanel] ? (
+                      <ReactMarkdown remarkPlugins={[remarkGfm]} components={MarkdownComponents}>{storyFields[aktifPanel]}</ReactMarkdown>
+                    ) : <TheiaEmptyState>Bu bölüm henüz yazılmadı.</TheiaEmptyState>)}
+                  </div>
+                ))}
               </TheiaPanel>
             </div>
           )}
@@ -354,7 +366,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
                   </Link>
                 </li>
               ))}
-            </ul> : <p>Henüz mühürlü bağ yok.</p>}
+            </ul> : <TheiaEmptyState>Henüz mühürlü bağ yok.</TheiaEmptyState>}
           </TheiaPanel>
 
           <TheiaPanel title="Görevler" icon="gorevler">
@@ -377,9 +389,9 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
                   : <span key={label}>{label} yuvası boş</span>
               )}
             </div>
-            <button className="theia-bust-toggle" aria-expanded={showBust} onClick={() => setShowBust(value => !value)}>
+            <TheiaButton className="theia-bust-toggle" aria-expanded={showBust} onClick={() => setShowBust(value => !value)}>
               {showBust ? 'Büstü kapat' : '3B büstü göster'}
-            </button>
+            </TheiaButton>
             {showBust && <div className="theia-bust"><CharacterBust bodyUrl={null} maskeUrl={takiliMaske?.model_url} aksesuarUrl={takiliAksesuar?.model_url} /></div>}
           </TheiaPanel>
         </aside>

@@ -5,6 +5,16 @@
   --theia-parsomen: #f4e6ca;
   --theia-bronz: #b07d49;
   --theia-altin: #d9b36a;
+  --theia-space-1: .25rem;
+  --theia-space-2: .5rem;
+  --theia-space-3: .75rem;
+  --theia-space-4: 1rem;
+  --theia-ui-border: #87613d;
+  --theia-shadow: 0 3px 9px #100b0855;
+  --theia-stone-dark: linear-gradient(110deg,#242a2ce8,#0f1419ed), var(--theia-indigo) center / 420px;
+  --theia-stone-light: linear-gradient(110deg,#e8d7b8e0,#f4e6cad4), var(--theia-marble) center / 460px;
+  --theia-active-tablet: linear-gradient(#302016aa,#28190fe6), url('/theia/ui/tablets/landscape/navigasyon-bej-mermer-960w.webp') center / cover;
+  --theia-panel-corner: url('/theia/ui/ornaments/corners/kose-altin-sag-alt-192w.webp');
   --theia-accent: var(--theia-altin);
   --theia-border: var(--theia-bronz);
   --theia-font-display: var(--theia-display-face, Georgia), serif;
@@ -43,7 +53,25 @@
   background: linear-gradient(90deg, #10151bdf, #271b17c9, #10151bdf);
   border-bottom: 2px solid #6d4c34;
 }
-.theia-portal-v2 .theia-top-nav a { padding-block: .5rem; }
+.theia-portal-v2 .theia-top-nav .theia-navigation-item {
+  padding-block: .5rem;
+  background: var(--theia-stone-dark);
+  border-inline: 1px solid #b07d4942;
+  box-shadow: inset 0 1px #b07d4955, inset 0 -2px #0a0c10;
+}
+.theia-portal-v2 .theia-navigation-item[aria-current] {
+  background: var(--theia-active-tablet);
+  border-color: var(--theia-bronz);
+  color: var(--theia-parsomen);
+  box-shadow: inset 0 -2px var(--theia-bronz);
+}
+.theia-portal-v2 .theia-navigation-item:hover {
+  color: #fff2d2;
+  text-decoration: underline;
+  box-shadow: inset 0 -2px var(--theia-altin);
+}
+.theia-portal-v2 .theia-navigation-item:active { filter: brightness(.86); }
+.theia-portal-v2 .theia-navigation-item:focus-visible { outline-offset: -3px; outline-color: var(--theia-focus); }
 .theia-portal-v2 .theia-header-actions { font: .82rem var(--theia-font-ui); }
 .theia-header-bougainvillea {
   z-index: 1;
@@ -72,9 +100,8 @@
   inset: auto 0 0;
   height: 1.2rem;
   border-top: 1px solid #9f7851;
-  background: linear-gradient(#1b150d66,#1b150d22 45%,#211b16bf), var(--theia-frieze) 50% 56% / min(80rem,100vw) auto repeat-x;
-  box-shadow: 0 -3px 0 #12151582;
-
+  background: linear-gradient(#1b150d66,#1b150d22 45%,#211b16bf), var(--theia-frieze) center / auto 100% repeat-x;
+  box-shadow: 0 -3px 0 #12151582, inset 0 -3px 3px #171110ba;
 }
 .theia-portal-v2 .theia-identity {
   display: flex;
@@ -84,7 +111,21 @@
   border: 1px solid #a0764a;
   box-shadow: inset 0 0 0 4px #16151887, inset 0 0 0 5px #b0875361;
 }
-.theia-portal-v2 .theia-identity h1 { font: 600 clamp(1.75rem,2.4vw,2.25rem)/.95 var(--theia-font-display); }
+.theia-portal-v2 .theia-identity h1 { font: 600 clamp(1.75rem,2.4vw,2.25rem)/1.04 var(--theia-font-display); }
+.theia-portal-v2 .theia-identity-meta,
+.theia-portal-v2 .theia-identity-details { color: var(--theia-text-muted); font: .82rem/1.4 var(--theia-font-ui); }
+.theia-identity-details summary { cursor: pointer; text-underline-offset: .25em; text-decoration: underline; }
+.theia-identity-details p { max-block-size: 5rem; margin-block: var(--theia-space-1); }
+.theia-status-badge {
+  display: inline-block;
+  margin-block-start: var(--theia-space-1);
+  padding: .14rem var(--theia-space-2);
+  border: 1px solid #a4794a85;
+  border-radius: .2rem;
+  background: #0f14198c;
+  color: var(--theia-parsomen);
+  font: .72rem/1.25 var(--theia-font-ui);
+}
 .theia-portal-v2 .theia-avatar-large {
   position: relative;
   border: 0;
@@ -112,19 +153,16 @@
   background: url('/theia/ui/ornaments/medallions/persona-defne-madalyon-cercevesi-330w.webp') center / contain no-repeat;
 }
 .theia-portal-v2 .theia-personal-nav { margin-top: .35rem; }
-.theia-portal-v2 .theia-personal-nav a { font: .88rem var(--theia-font-ui); padding-block: .62rem; min-height: 42px; }
+.theia-portal-v2 .theia-personal-nav a { font: .88rem var(--theia-font-ui); padding: var(--theia-space-2) var(--theia-space-3); min-height: 42px; border: 1px solid transparent; border-bottom-color: #b386583a; }
 .theia-portal-v2 .theia-personal-nav .theia-icon { font-size: 1.1rem; }
-.theia-portal-v2 .theia-personal-nav a[aria-current] {
-  background: linear-gradient(#5f4025ad,#352215c9), url('/theia/ui/tablets/landscape/navigasyon-bej-mermer-960w.webp') center / cover;
-  border-color: #cf9d5e;
-}
 .theia-rail-fresco {
   flex: 1 0 2.6rem;
   margin: -.05rem .05rem 0;
   max-height: 8.5rem;
   pointer-events: none;
   background: url('/theia/ui/textures/frescoes/minos-palmet-navigasyon-freski-330w.webp') center 73% / cover no-repeat;
-  mask-image: radial-gradient(ellipse 57% 62% at 50% 59%, #000 32%, transparent 93%);
+  mask-image: radial-gradient(ellipse 58% 61% at 50% 53%, #000 31%, transparent 92%), linear-gradient(transparent, #000 25%, #000 66%, transparent);
+  mask-composite: intersect;
   mix-blend-mode: screen;
   opacity: .76;
 }
@@ -207,35 +245,120 @@
   pointer-events: none;
   background: linear-gradient(#a57e54,#514331 48%,#1a1815);
 }
-.theia-stage-vase, .theia-stage-olive { pointer-events: none; position: absolute; filter: drop-shadow(0 4px 4px #120a0677); }
+.theia-stage-vase { pointer-events: none; position: absolute; filter: drop-shadow(0 4px 4px #120a0677); }
 .theia-stage-vase { z-index: 2; bottom: 0; left: 1%; width: min(9%,5.6rem); height: 34%; background: url('/theia/ui/ornaments/objects/minos-boga-amforasi-230w.webp') center bottom / contain no-repeat; }
-.theia-stage-olive { top: -3%; right: -1%; width: min(19%,10rem); height: 26%; background: url('/theia/ui/ornaments/botanical/zeytin-dali-410w.webp') right top / contain no-repeat; }
-.theia-portal-v2 .theia-panel { background: linear-gradient(110deg,#e8d7b8e8,#f4e6cadc), var(--theia-marble) center / 460px; border-color: #b07d49; }
-.theia-portal-v2 .theia-panel-heading { background: linear-gradient(95deg,#2e271ec9,#0f1419eb), var(--theia-obsidian) center / 360px; }
-.theia-portal-v2 .theia-panel-heading h2 { font: 600 clamp(1.2rem,1.6vw,1.5rem)/1.02 var(--theia-font-display); }
-.theia-portal-v2 .theia-story .theia-panel-heading { background: transparent; color: #382313; border-bottom-color: #b07d4980; }
-.theia-portal-v2 .theia-story .theia-panel-heading .theia-icon { filter: brightness(.55); }
-.theia-portal-v2 .theia-story .theia-panel-action { color: #583414; }
-.theia-portal-v2 .theia-story-tabs { font-family: var(--theia-font-ui); }
-.theia-portal-v2 .theia-story-tabs button[aria-pressed="true"] { background: #b07d4926; border-bottom-color: #8e6036; }
+.theia-portal-v2 .theia-panel {
+  position: relative;
+  border-color: var(--theia-ui-border);
+  border-radius: .35rem;
+  background: var(--theia-stone-light);
+  box-shadow: inset 0 0 0 3px #b7865155, var(--theia-shadow);
+}
+.theia-portal-v2 .theia-panel::after {
+  content: "";
+  position: absolute;
+  inset: auto 2px 2px auto;
+  width: 2.4rem;
+  aspect-ratio: 1;
+  pointer-events: none;
+  background: var(--theia-panel-corner) center / contain no-repeat;
+  opacity: .43;
+}
+.theia-portal-v2 .theia-panel-heading {
+  border-radius: .29rem .29rem 0 0;
+  background: var(--theia-stone-dark);
+  padding: var(--theia-space-2) var(--theia-space-3);
+}
+.theia-portal-v2 .theia-panel-heading h2 { font: 600 clamp(1.2rem,1.6vw,1.5rem)/1.08 var(--theia-font-display); }
+.theia-portal-v2 .theia-panel-body { padding-inline: var(--theia-space-3); }
+.theia-portal-v2 .theia-panel--tablet .theia-panel-heading {
+  background: linear-gradient(100deg,#b0844f35,#e8d7b824);
+  color: var(--theia-ink);
+  border-bottom-color: #87613d80;
+}
+.theia-portal-v2 .theia-panel--tablet .theia-panel-heading .theia-icon { filter: brightness(.48); }
+.theia-portal-v2 .theia-panel-action { margin-inline-start: auto; }
+.theia-portal-v2 .theia-story-tabs {
+  gap: var(--theia-space-1);
+  padding-block-end: var(--theia-space-1);
+  font: .84rem/1.2 var(--theia-font-ui);
+}
+.theia-portal-v2 .theia-story-tabs button {
+  padding: var(--theia-space-1) var(--theia-space-2);
+  min-height: 34px;
+  border: 1px solid #87613d70;
+  border-radius: .2rem;
+  background: #b07d4916;
+  color: var(--theia-ink);
+}
+.theia-portal-v2 .theia-story-tabs button:hover { border-color: var(--theia-ui-border); background: #b07d4935; }
+.theia-portal-v2 .theia-story-tabs button[aria-selected="true"] {
+  background: var(--theia-active-tablet);
+  color: var(--theia-parsomen);
+  border-color: var(--theia-ui-border);
+  box-shadow: inset 0 -2px var(--theia-bronz);
+}
+.theia-portal-v2 .theia-story-copy { line-height: 1.53; }
+.theia-portal-v2 .theia-story-copy p + p { margin-block-start: .76em; }
+.theia-portal-v2 .theia-button {
+  padding: .28rem var(--theia-space-2);
+  min-height: 34px;
+  border: 1px solid var(--theia-ui-border);
+  border-radius: .2rem;
+  color: var(--theia-ink);
+  background: linear-gradient(var(--theia-parsomen),var(--theia-mermer));
+  font: .81rem/1.25 var(--theia-font-ui);
+  box-shadow: inset 0 0 0 1px #f4e6ca55;
+}
+.theia-portal-v2 .theia-button--primary,
+.theia-portal-v2 .theia-header-actions .theia-button,
+.theia-portal-v2 .theia-modal .theia-button {
+  color: var(--theia-parsomen);
+  background: var(--theia-stone-dark);
+}
+.theia-portal-v2 .theia-button:hover:not(:disabled) { border-color: #76502f; box-shadow: inset 0 -2px var(--theia-bronz); }
+.theia-portal-v2 .theia-button:active:not(:disabled) { filter: brightness(.85); }
+.theia-portal-v2 .theia-button:disabled { opacity: .58; }
+.theia-portal-v2 .theia-empty-state { color: #614934; font-style: italic; }
+.theia-portal-v2 .theia-input { border-radius: .2rem; border-color: var(--theia-ui-border); }
+.theia-portal-v2 :is(.theia-panel, .theia-modal) :focus-visible { outline: 2px solid #815124; outline-offset: 2px; }
+.theia-portal-v2 .theia-modal :focus-visible { outline-color: var(--theia-focus); }
+.theia-portal-v2 .theia-panel-link { min-height: 34px; align-items: center; }
+
 .theia-portal-v2 .theia-world { gap: .72rem; }
 .theia-portal-v2 .theia-bonds .theia-avatar { width: clamp(2.8rem,3.4vw,3.5rem); }
 .theia-portal-v2 .theia-bonds strong { font: 600 1.25rem/1 var(--theia-font-display); }
 .theia-portal-v2 .theia-equipment button { display: flex; align-items: center; gap: .4rem; min-height: 34px; text-decoration: none; }
 .theia-portal-v2 .theia-equipment img { width: 2rem; height: 2rem; object-fit: contain; flex: none; }
 .theia-portal-v2 .theia-equipment button:hover span:first-of-type { text-decoration: underline; }
-.theia-portal-v2 .theia-quick a {
+.theia-portal-v2 .theia-access-card {
   display: grid;
   grid-template-columns: auto minmax(0,1fr) auto;
-  gap: .55rem;
+  gap: var(--theia-space-2);
   min-height: 4.55rem;
-  padding: .42rem .5rem;
+  padding: var(--theia-space-1) var(--theia-space-2);
   text-align: left;
-  background: linear-gradient(105deg,#232620bb,#0f1419e8), var(--theia-indigo) center / 400px;
-  border: 1px solid #a4794a;
+  background: var(--theia-stone-dark);
+  border: 1px solid var(--theia-bronz);
+  border-radius: .35rem;
+  box-shadow: inset 0 0 0 2px #a4794a55, var(--theia-shadow);
 }
-.theia-portal-v2 .theia-quick a:hover { background-color: #342918; border-color: #e2b771; text-decoration: none; box-shadow: inset 0 0 0 2px #b07d49a0; }
-.theia-portal-v2 .theia-quick img { width: clamp(1.8rem,3.6vw,3.45rem); height: auto; object-fit: contain; }
+.theia-portal-v2 .theia-access-card:hover, .theia-portal-v2 .theia-access-card:focus-visible {
+  border-color: var(--theia-altin);
+  text-decoration: none;
+  box-shadow: inset 0 0 0 2px var(--theia-bronz);
+}
+.theia-portal-v2 .theia-access-card:active { filter: brightness(.85); }
+.theia-access-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(2rem,3.4vw,3.35rem);
+  aspect-ratio: 1;
+  border: 1px solid var(--theia-bronz);
+  border-radius: 50%;
+  background: radial-gradient(#66452f,#191717);
+}
+.theia-portal-v2 .theia-access-icon .theia-icon { width: 62%; height: 62%; }
 .theia-quick-copy { display: grid; gap: .14rem; }
 .theia-quick-copy strong { font: 600 clamp(1rem,1.52vw,1.35rem)/1 var(--theia-font-display); }
 .theia-quick-copy small { color: #e0c9a6; font: .73rem/1.3 var(--theia-font-ui); }
@@ -269,16 +392,16 @@
   .theia-portal-v2 .theia-stage { height: clamp(18rem,64vw,30rem); }
   .theia-portal-v2 .theia-identity { display: block; }
   .theia-rail-fresco { display: none; }
-  .theia-portal-v2 .theia-story .theia-story-copy {
-    max-height: none;
-    overflow: visible;
-  }
+  .theia-portal-v2 .theia-story { height: clamp(16rem, 34dvh, 21rem); }
+  .theia-portal-v2 .theia-story .theia-story-copy { flex: 1 1 0; min-height: 0; max-height: none; }
+  .theia-portal-v2 .theia-story .theia-panel-heading,
+  .theia-portal-v2 .theia-story-tabs { flex-shrink: 0; }
 }
 @media (max-width: 767px) {
   .theia-portal-v2 .theia-masthead { background: linear-gradient(#202429,#0f1419); }
   .theia-portal-v2 .theia-masthead-line { min-height: 0; padding-block: .55rem; }
   .theia-header-arch, .theia-header-bougainvillea,
-  .theia-stage-vase, .theia-stage-olive { display: none; }
+  .theia-stage-vase { display: none; }
   .theia-portal-v2 .theia-masthead-line .theia-header-actions { justify-self: center; }
   .theia-portal-v2 .theia-identity h1 { font-size: 1.65rem; }
   .theia-portal-v2 .theia-avatar-large { width: 5.35rem; }
@@ -291,9 +414,11 @@
   .theia-portal-v2 .theia-stage::before, .theia-portal-v2 .theia-chambers::after { display: none; }
   .theia-stage-opening { --theia-arch-width: min(100cqw, 150cqh); }
   .theia-portal-v2 .theia-chambers { background: none; }
-  .theia-portal-v2 .theia-quick a { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-  .theia-portal-v2 .theia-quick img { width: 2rem; }
-  .theia-portal-v2 .theia-quick a .theia-quick-arrow { display: inline; }
+  .theia-portal-v2 :is(.theia-navigation-item, .theia-button, .theia-story-tabs button, .theia-panel-link) { min-height: 44px; align-content: center; }
+  .theia-portal-v2 { --theia-active-tablet: linear-gradient(#59422e,#332319); }
+  .theia-portal-v2 .theia-story-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .theia-portal-v2 .theia-access-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .theia-portal-v2 .theia-access-card .theia-quick-arrow { display: inline; }
 }
 @media (prefers-reduced-motion: reduce) {
   .theia-portal-v2 *, .theia-portal-v2 *::before, .theia-portal-v2 *::after {
