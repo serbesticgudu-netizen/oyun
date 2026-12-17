@@ -13,3 +13,9 @@ export function portraitPath(path: string | null | undefined, personaId?: string
   if (!path || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/[a-zA-Z0-9][a-zA-Z0-9_.-]*\.(png|webp)$/.test(path)) return null
   return !personaId || path.startsWith(personaId + '/') ? path : null
 }
+
+export type PortraitVariant = 'display' | 'avatar'
+
+export function portraitDerivative(source: string, variant: PortraitVariant) {
+  return `${source}.v1-${variant}.webp`
+}

@@ -101,8 +101,8 @@ def main():
         for width, height in [(1366,768), (390,844)]:
             page.set_viewport_size({"width":width, "height":height})
             page.goto(args.base_url + "/portal/Caelith")
-            decoded(medal.locator("img"), "caelith1-1")
-            decoded(stage.locator("img"), "caelith4-5")
+            decoded(medal.locator("img"), r"caelith1-1\.png\.v1-display\.webp")
+            decoded(stage.locator("img"), r"caelith4-5\.png\.v1-display\.webp")
             page.wait_for_function("Array.from(document.querySelectorAll('.theia-stage-portrait img,.theia-avatar-large img')).every(img => img.complete && img.naturalWidth > 0)")
             assert not any("caelith2-3" in url for url in logs)
             assert page.evaluate("document.documentElement.scrollWidth") == width
@@ -118,7 +118,10 @@ def main():
         admin.get_by_role("button", name="Tam boy göster").click()
         decoded(admin.locator('img[src*="caelith2-3"]'), "caelith2-3")
         page.goto(args.base_url + "/chat")
-        decoded(page.get_by_role("button", name="Caelith", exact=True).locator("img"), "caelith1-1")
+        if page.url.endswith("/giris"):
+            login(page, args.base_url, accounts[0])
+            page.goto(args.base_url + "/chat")
+        decoded(page.get_by_role("button", name="Caelith", exact=True).locator("img"), r"caelith1-1\.png\.v1-avatar\.webp")
         print("PASS detail loads full-length only on request and chat loads identity image", flush=True)
 
         def missing_full(route):

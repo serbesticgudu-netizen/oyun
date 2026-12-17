@@ -3,37 +3,25 @@
 import { useId, useState, type FormEvent } from 'react'
 import PersonaImage from './PersonaImage'
 import { createClient } from '@/lib/supabase'
-import { portraitBucket, portraitFields, portraitPath, type PortraitField } from '@/lib/persona-portrait'
+import { portraitBucket, portraitDerivative, portraitFields, portraitPath, type PortraitField } from '@/lib/persona-portrait'
 
-async function inspectPortrait(path: string, field: PortraitField) {
-  const { data, error } = await createClient().storage.from(portraitBucket).download(path)
+import { encodePortrait, hasTransparentBackground, inspectPortrait, portraitEncoding, portraitMaxBytes } from '@/lib/persona-portrait-encoding'
+
+const storage = () => createClient().storage.from(portraitBucket)
+
+async function readSource(path: string) {
+  const { data, error } = await storage().download(path)
   if (error || !data) throw new Error('Dosya bu Storage yolunda okunamadı.')
-  const bytes = new Uint8Array(await data.slice(0, 12).arrayBuffer())
-  const marker = new TextDecoder().decode(bytes)
-  const png = [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => bytes[index] === byte)
-  const webp = marker.startsWith('RIFF') && marker.slice(8) === 'WEBP'
-  if (!(path.endsWith('.png') ? png : webp)) throw new Error('Dosya biçimi uzantısıyla eşleşmiyor. PNG veya WebP kullan.')
+  return data
+}
 
-  const image = await createImageBitmap(data).catch(() => { throw new Error('Görsel açılamadı.') })
-  try {
-    const { ratio: [width, height], alpha } = portraitFields[field]
-    if (Math.abs(image.width * height / width - image.height) > 1) {
-      throw new Error(`Görsel ${image.width} × ${image.height}. Beklenen oran ${width}:${height}.`)
-    }
-    if (!alpha) return null
-    const canvas = document.createElement('canvas')
-    canvas.width = image.width
-    canvas.height = image.height
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('Görselin şeffaflığı denetlenemedi.')
-    context.drawImage(image, 0, 0)
-    const rgba = context.getImageData(0, 0, image.width, image.height).data
-    for (let index = 3; index < rgba.length; index += 4) {
-      if (rgba[index] === 0) return null
-    }
-    return 'Şeffaf arka plan bulunamadı. Uygun dosyayla değiştirmen önerilir.'
-  } finally {
-    image.close()
+async function saveDerivative(path: string, data: Blob) {
+  const bucket = storage()
+  const { error } = await bucket.upload(path, data, { contentType: 'image/webp', cacheControl: '300', upsert: false })
+  if (error) {
+    // A previous attempt may already have uploaded this immutable version.
+    const { data: existing, error: readError } = await bucket.download(path)
+    if (readError || existing?.type !== 'image/webp' || !existing.size) throw new Error('WebP türevi yüklenemedi.')
   }
 }
 
@@ -46,6 +34,8 @@ export default function PersonaPortraitEditor({ personaId, field, value, onSave 
   const id = useId()
   const spec = portraitFields[field]
   const [draft, setDraft] = useState(value ?? '')
+  const [file, setFile] = useState<File>()
+  const [fileInputVersion, setFileInputVersion] = useState(0)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [approvedOpaque, setApprovedOpaque] = useState<string>()
@@ -53,22 +43,52 @@ export default function PersonaPortraitEditor({ personaId, field, value, onSave 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const candidate = draft.trim()
-    const path = portraitPath(candidate, personaId)
-    if (candidate && !path) {
+    const path = file
+      ? `${personaId}/${crypto.randomUUID()}.${file.name.toLowerCase().endsWith('.png') ? 'png' : 'webp'}`
+      : portraitPath(candidate, personaId)
+    if (!file && candidate && !path) {
       setMessage('Bu personanın klasöründeki PNG veya WebP dosyasının kalıcı yolunu gir.')
       return
     }
     setBusy(true)
     setMessage('')
     try {
-      const warning = path && await inspectPortrait(path, field)
-      if (warning && approvedOpaque !== path) {
-        setApprovedOpaque(path)
-        setMessage(warning + ' Yine de bağlamak için Kaydet’e tekrar bas.')
-        return
+      if (path) {
+        if (file && (!/\.(png|webp)$/i.test(file.name) || file.size > portraitMaxBytes)) {
+          throw new Error('En fazla 20 MiB boyutunda bir PNG veya WebP seç.')
+        }
+        const source = file ?? await readSource(path)
+        const image = await inspectPortrait(source, path, field)
+        try {
+          const opaque = spec.alpha && !hasTransparentBackground(image)
+          if (opaque && file) throw new Error('Bu portre türü şeffaf arka plan gerektirir.')
+          if (opaque && approvedOpaque !== path) {
+            setApprovedOpaque(path)
+            setMessage('Şeffaf arka plan bulunamadı. Mevcut dosyayı türev üretmeden bağlamak için tekrar Kaydet’e bas.')
+            return
+          }
+          if (!opaque) {
+            const { width, budget } = portraitEncoding[field]
+            const display = await encodePortrait(image, width, budget)
+            const avatar = field === 'kimlik_portresi_url' ? await encodePortrait(image, 128, 30_000) : null
+            if (file) {
+              const { error } = await storage().upload(path, source, {
+                contentType: path.endsWith('.png') ? 'image/png' : 'image/webp', upsert: false,
+              })
+              if (error) throw new Error('Kaynak dosya yüklenemedi.')
+            }
+            await saveDerivative(portraitDerivative(path, 'display'), display)
+            if (avatar) await saveDerivative(portraitDerivative(path, 'avatar'), avatar)
+          }
+        } finally {
+          image.close()
+        }
       }
       await onSave(field, path)
-      setMessage(warning ? 'Kaydedildi. ' + warning : 'Kaydedildi.')
+      setDraft(path ?? '')
+      setFile(undefined)
+      setFileInputVersion(version => version + 1)
+      setMessage('Kaydedildi.')
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Görsel kaydedilemedi.')
     } finally {
@@ -82,13 +102,20 @@ export default function PersonaPortraitEditor({ personaId, field, value, onSave 
       <p className="text-xs">Önerilen {spec.target} · PNG veya WebP</p>
       <PersonaImage path={value} alt={spec.label} width={120} height={150}
         className="h-24 w-auto object-contain" fallback={<span className="text-xs">Bu tür için görsel yok.</span>} />
+      <label className="grid gap-1 text-xs">
+        Yeni dosya yükle
+        <input key={fileInputVersion} type="file" accept="image/png,image/webp" disabled={busy} onChange={event => {
+          setFile(event.target.files?.[0])
+          setMessage('')
+        }} />
+      </label>
       <div className="flex flex-wrap gap-2">
-        <input id={id} value={draft} onChange={event => {
+        <input id={id} disabled={busy || Boolean(file)} value={draft} onChange={event => {
           setDraft(event.target.value)
           setApprovedOpaque(undefined)
           setMessage('')
         }} placeholder={personaId + '/dosya.png'} className="min-w-0 flex-1 border border-white/20 bg-black/40 px-2 py-1" />
-        <button type="submit" disabled={busy || draft.trim() === (value ?? '')} className="border border-white/20 px-3 py-1 disabled:opacity-40">
+        <button type="submit" disabled={busy || (!file && draft.trim() === (value ?? ''))} className="border border-white/20 px-3 py-1 disabled:opacity-40">
           {busy ? 'Denetleniyor…' : 'Kaydet'}
         </button>
       </div>

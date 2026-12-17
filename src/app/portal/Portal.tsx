@@ -347,7 +347,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
               {muhurler.map(bag => (
                 <li key={bag.id}>
                   <Link href={bag.profil_adresi}>
-                    <span className="theia-avatar"><PersonaImage width={48} height={48} loading="lazy"
+                    <span className="theia-avatar"><PersonaImage variant="avatar" width={48} height={48} loading="lazy"
                       path={bag.diger_kimlik_portresi} alt="" fallback={<TheiaIcon name="persona" />} /></span>
                     <span><strong>{bag.diger_karakter_adi}</strong><small>{bagUnvanlari[bag.bag_tipi]}</small></span>
                     <span aria-hidden="true">›</span>

@@ -1,11 +1,13 @@
 import { createClient } from '@/lib/supabase'
-import { portraitBucket } from '@/lib/persona-portrait'
+import { portraitBucket, portraitDerivative, type PortraitVariant } from '@/lib/persona-portrait'
 
 const lifetimeSeconds = 300
 const refreshMarginMs = 25_000
 
 type Listener = (url: string | null) => void
 type Entry = {
+  candidates: string[]
+  preferred: number
   listeners: Set<Listener>
   url: string | null
   expiresAt: number
@@ -48,10 +50,18 @@ async function resolve(path: string, entry: Entry, force = false) {
   const startedAt = Date.now()
   entry.pending = true
   try {
-    const { data } = await client.storage.from(portraitBucket).createSignedUrl(path, lifetimeSeconds)
-    if (requestGeneration !== generation || entries.get(path) !== entry) return
-    entry.expiresAt = data ? startedAt + lifetimeSeconds * 1000 : 0
-    publish(entry, data?.signedUrl ?? null)
+    const storage = client.storage.from(portraitBucket)
+    for (let index = entry.preferred; index < entry.candidates.length; index++) {
+      const { data } = await storage.createSignedUrl(entry.candidates[index], lifetimeSeconds)
+      if (requestGeneration !== generation || entries.get(path) !== entry) return
+      if (data?.signedUrl) {
+        entry.expiresAt = startedAt + lifetimeSeconds * 1000
+        publish(entry, data.signedUrl)
+        return
+      }
+    }
+    entry.expiresAt = 0
+    publish(entry, null)
   } catch {
     if (requestGeneration === generation && entries.get(path) === entry) {
       entry.expiresAt = 0
@@ -77,6 +87,7 @@ function initialize() {
       clearTimeout(entry.timer)
       entry.pending = false
       entry.recovered = false
+      entry.preferred = 0
       entry.expiresAt = 0
       if (entry.listeners.size) publish(entry, null)
       else entries.delete(path)
@@ -95,9 +106,11 @@ function initialize() {
   })
 }
 
-export function subscribePortrait(path: string, listener: Listener) {
+export function subscribePortrait(source: string, variant: PortraitVariant, listener: Listener) {
+  const path = portraitDerivative(source, variant)
+  const candidates = variant === 'avatar' ? [path, portraitDerivative(source, 'display'), source] : [path, source]
   initialize()
-  const entry = entries.get(path) ?? { listeners: new Set<Listener>(), url: null, expiresAt: 0, pending: false, recovered: false }
+  const entry = entries.get(path) ?? { candidates, preferred: 0, listeners: new Set<Listener>(), url: null, expiresAt: 0, pending: false, recovered: false }
   entries.set(path, entry)
   clearTimeout(entry.timer)
   entry.listeners.add(listener)
@@ -111,8 +124,15 @@ export function subscribePortrait(path: string, listener: Listener) {
 
 export function recoverPortrait(path: string, failedUrl: string) {
   const entry = entries.get(path)
-  if (!entry || failedUrl !== entry.url || entry.recovered) return
-  entry.recovered = true
+  if (!entry || failedUrl !== entry.url) return
+  const objectPath = failedUrl.split('?')[0]
+  const index = entry.candidates.findIndex(candidate => objectPath.endsWith('/' + candidate))
+  if (index >= 0 && index < entry.candidates.length - 1) {
+    entry.preferred = index + 1
+  } else {
+    if (entry.recovered) return
+    entry.recovered = true
+  }
   void resolve(path, entry, true)
 }
 

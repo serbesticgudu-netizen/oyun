@@ -12,7 +12,7 @@ from persona_portraits import PROJECT, login
 
 SIGNED = "/storage/v1/object/sign/persona-portreleri/"
 PHICONE_STAGE = ".theia-stage-portrait img"
-CAELITH_IDENTITY = 'img[src*="caelith1-1.png"]'
+CAELITH_IDENTITY = 'img[src*="caelith1-1.png.v1-avatar.webp"]'
 
 
 def main():
@@ -37,6 +37,8 @@ def main():
         if not args.wall_clock:
             page.clock.install()
         requests = []
+        downloads = []
+        page.on("request", lambda request: downloads.append(request.url) if request.method == "GET" and SIGNED in request.url else None)
         page.on("request", lambda request: requests.append(request.url) if request.method == "POST" and SIGNED in request.url else None)
 
         page.goto(base + "/portal/Phicone")
@@ -46,6 +48,10 @@ def main():
         expect(relation).to_have_count(1)
         old_stage = stage.get_attribute("src")
         old_relation = relation.get_attribute("src")
+        page.wait_for_function("Array.from(document.querySelectorAll('.theia-stage-portrait img,.theia-bonds .theia-avatar img')).every(img => img.complete && img.naturalWidth > 0)")
+        page.wait_for_timeout(500)
+        initial_downloads = len(downloads)
+        initial_requests = len(requests)
         started = time.monotonic()
         if args.wall_clock:
             print("START real open Portal >5 min", flush=True)
@@ -58,12 +64,12 @@ def main():
             time.sleep(1.2)
             page.clock.fast_forward(276_000)
 
-        for selector, old in [(PHICONE_STAGE, old_stage), (CAELITH_IDENTITY, old_relation)]:
-            page.wait_for_function("([selector, old]) => { const src = document.querySelector(selector)?.src; return src && src !== old; }",
-                                   arg=[selector, old], timeout=25000)
-        refreshed_stage = stage.get_attribute("src")
-        assert page.request.get(refreshed_stage).ok
-        print("PASS open Portal and relationship portrait renewed", flush=True)
+        page.wait_for_timeout(1_500)
+        assert len(requests) > initial_requests, requests
+        assert len(downloads) == initial_downloads, downloads
+        assert stage.get_attribute("src") == old_stage
+        assert relation.get_attribute("src") == old_relation
+        print("PASS renewal signs again without redownloading visible portraits", flush=True)
 
         page.get_by_role("link", name="Sohbet", exact=False).first.click()
         page.wait_for_url("**/chat")
@@ -76,10 +82,13 @@ def main():
 
         if not args.wall_clock:
             old_chat = target.locator("img").get_attribute("src")
+            page.wait_for_timeout(500)
+            before = len(downloads)
             time.sleep(1.2)
             page.clock.fast_forward(276_000)
-            page.wait_for_function("([selector, old]) => { const src = document.querySelector(selector)?.src; return src && src !== old; }",
-                                   arg=[CAELITH_IDENTITY, old_chat], timeout=25000)
+            page.wait_for_timeout(1_000)
+            assert target.locator("img").get_attribute("src") == old_chat
+            assert len(downloads) == before
         page.go_back()
         page.wait_for_url("**/portal/Phicone")
         expect(stage).to_be_visible()

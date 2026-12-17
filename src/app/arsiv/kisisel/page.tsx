@@ -537,7 +537,7 @@ export default function KisiselArsiv() {
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <div className="w-10 h-10 rounded-full border border-white/10 overflow-hidden bg-black/20 shrink-0">
-                              <PersonaImage path={bag.diger_kimlik_portresi} alt=""
+                              <PersonaImage variant="avatar" path={bag.diger_kimlik_portresi} alt=""
                                 width={40} height={40} loading="lazy" className="w-full h-full object-cover object-top"
                                 fallback={<span className="grid h-full place-items-center text-white/40 text-xs">{digerIsim[0]?.toUpperCase()}</span>} />
                             </div>

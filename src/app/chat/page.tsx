@@ -408,7 +408,7 @@ export default function Chat() {
                 style={{ background: privateHedef?.id === k.id ? 'rgba(34,211,238,0.1)' : 'transparent', borderLeft: privateHedef?.id === k.id ? '2px solid rgba(34,211,238,0.5)' : '2px solid transparent' }}>
                 <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0"
                   style={{ background: '#6b728020', border: '1px solid #6b728040', color: '#9ca3af' }}>
-                  <PersonaImage path={k.kimlik_portresi_url} alt="" width={24} height={24} loading="lazy" className="h-full w-full rounded-full object-cover object-top" fallback={k.karakter_adi[0].toUpperCase()} />
+                  <PersonaImage variant="avatar" path={k.kimlik_portresi_url} alt="" width={24} height={24} loading="lazy" className="h-full w-full rounded-full object-cover object-top" fallback={k.karakter_adi[0].toUpperCase()} />
                 </div>
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="text-white/60 text-xs truncate">{k.karakter_adi}</span>
@@ -442,7 +442,7 @@ export default function Chat() {
               <>
                 <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm shrink-0"
                   style={{ background: '#6b728020', border: '1px solid #6b728040', color: '#9ca3af' }}>
-                  <PersonaImage path={privateHedef.kimlik_portresi_url} alt="" width={32} height={32} loading="lazy" className="h-full w-full rounded-full object-cover object-top" fallback={privateHedef.karakter_adi[0].toUpperCase()} />
+                  <PersonaImage variant="avatar" path={privateHedef.kimlik_portresi_url} alt="" width={32} height={32} loading="lazy" className="h-full w-full rounded-full object-cover object-top" fallback={privateHedef.karakter_adi[0].toUpperCase()} />
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-white text-sm tracking-widest truncate">{privateHedef.karakter_adi}</h2>
