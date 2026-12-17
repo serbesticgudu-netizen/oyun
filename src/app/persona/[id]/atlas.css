@@ -1,59 +1,92 @@
 .theia-portal-v2.atlas-shell {
+  --atlas-ink: #1b151f;
+  --atlas-rule: #8f6d49;
+  --atlas-muted: #d4bfa9;
+  --atlas-gold: #ecd3a5;
+  --atlas-stone: linear-gradient(150deg,#231b27e8,#151117eb), url('/theia/ui/identity-atlas/obsidian-amethyst-matte-1024w.webp') center / 510px;
   min-height: 100dvh;
-  background: linear-gradient(115deg,#201826bf,#130f18d4), url('/theia/ui/identity-atlas/obsidian-amethyst-matte-1024w.webp') center / 520px;
   color: #f4e6ca;
+  background: radial-gradient(ellipse at 28% 28%,#71452c38,transparent 60%),
+    linear-gradient(#2116267a,#0e0c13e6),url('/theia/ui/identity-atlas/obsidian-amethyst-matte-1024w.webp') center / 650px;
 }
 .atlas-layout {
   display: grid;
-  grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
-  gap: clamp(1rem, 3vw, 3rem);
-  max-width: 79rem;
-  margin: auto;
-  padding: clamp(1rem, 3vw, 2.5rem);
-}
-.atlas-rail {
-  align-self: start;
-  padding: .8rem;
-  border: 1px solid #87613d;
-  background: #1e1726;
-}
-.atlas-rail nav { display: grid; gap: .35rem; margin-block-end: .8rem; }
-.atlas-shell .atlas-rail button { min-height: 44px; text-align: start; }
-.atlas-shell .atlas-rail [aria-pressed="true"] { background: #52384f; color: #fff0ce; }
-.atlas-shell a:focus-visible, .atlas-shell button:focus-visible, .atlas-shell :is(textarea,input):focus-visible {
-  outline: 2px solid #a1723b;
-  outline-offset: 2px;
-}
-.atlas-shell a { text-underline-offset: .2em; }
-.atlas-layout a { text-decoration: underline; }
-.atlas-title { margin-block-end: 1rem; }
-.atlas-title p { color: #dbbc8e; font-family: var(--theia-font-ui); }
-.atlas-title h1 { font: 600 clamp(2.2rem, 5vw, 4rem)/1.1 var(--theia-font-display); }
-.atlas-identity { display: grid; gap: .7rem; margin-block: .65rem; }
-.atlas-identity dt { font: 600 .86rem var(--theia-font-ui); }
-.atlas-identity dd, .atlas-description { white-space: pre-wrap; }
-.atlas-shell .theia-panel { background: #ede0cb; }
-.atlas-shell .theia-panel-heading { background: #241b2a; }
-.atlas-shell .atlas-physical .theia-panel { background: #1e1726; color: #f4e6ca; }
-.atlas-editor { display: grid; gap: .8rem; margin-block: 1rem; }
-.atlas-field { display: grid; gap: .25rem; }
-.atlas-field textarea { background: #fff5df; border: 1px solid #87613d; padding: .5rem; resize: vertical; }
-.atlas-checkbox { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
-.atlas-manifestation {
-  min-height: 9rem;
-  display: grid;
-  place-items: end center;
-  border-bottom: 4px solid #87613d;
-  background: radial-gradient(ellipse at center bottom, #503548, #1c1625 75%);
-  color: #f4e6ca;
-}
-.atlas-niche {
-  position: relative;
+  grid-template-columns: minmax(10rem, 12rem) minmax(0, 1fr);
+  gap: clamp(.75rem, 1.35vw, 1.5rem);
+  max-width: 106rem;
   margin-inline: auto;
-  width: min(100%, 26rem, 42dvh);
+  padding: clamp(.7rem, 1.3vw, 1.5rem);
+}
+.atlas-rail, .atlas-panel {
+  min-width: 0;
+  border: 1px solid var(--atlas-rule);
+  border-radius: .35rem;
+  background: var(--atlas-stone);
+  box-shadow: inset 0 0 0 2px #100c1280, 0 3px 10px #0007;
+}
+.atlas-rail { align-self: start; padding: .7rem; }
+.atlas-rail-identity {
+  text-align: center;
+  padding: .5rem .3rem .8rem;
+  font: 600 clamp(1.45rem,2vw,1.85rem)/1.05 var(--theia-font-display);
+}
+.atlas-medallion {
+  display: grid;
+  place-items: center;
+  width: 4.4rem;
+  aspect-ratio: 1;
+  margin: 0 auto .4rem;
+  background: #342536;
+  border: 2px double var(--atlas-rule);
+  border-radius: 50%;
+  overflow: hidden;
+}
+.atlas-medallion img { width: 100%; height: 100%; object-fit: cover; }
+.atlas-rail nav { display: grid; gap: .23rem; }
+.atlas-rail nav button, .atlas-exhibit button {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 36px;
+  padding: .35rem .4rem;
+  border: 1px solid transparent;
+  border-bottom-color: #ad845044;
+  font: .79rem/1.25 var(--theia-font-ui);
+  text-align: start;
+  cursor: pointer;
+}
+.atlas-rail nav button[aria-current], .atlas-rail nav button:hover, .atlas-exhibit button:hover {
+  background: linear-gradient(100deg,#6c4935a8,#342437);
+  border-color: var(--atlas-rule);
+}
+.atlas-rail > a { display: inline-block; margin-top: .7rem; min-height: 36px; align-content: center; font-size: .84rem; text-decoration: underline; text-underline-offset: .18em; }
+.atlas-shell :is(a,button,input,textarea):focus-visible { outline: 2px solid #ebc389; outline-offset: 2px; }
+.atlas-title h1:focus-visible { outline: 2px solid #ebc389; outline-offset: 4px; }
+.atlas-content { min-width: 0; }
+.atlas-title {
+  padding: .3rem .7rem .55rem;
+  margin-block-end: .65rem;
+  border-bottom: 1px solid #a77b516b;
+  background: linear-gradient(100deg,#4a30284f,transparent 68%);
+}
+.atlas-title p { color: var(--atlas-muted); font: .72rem var(--theia-font-ui); letter-spacing: .1em; text-transform: uppercase; }
+.atlas-title h1 { font: 600 clamp(1.8rem,3vw,2.55rem)/1.05 var(--theia-font-display); margin-block-start: .12rem; }
+.atlas-work { display: grid; align-items: start; gap: .65rem; }
+.atlas-content[data-section="genel-bakis"] .atlas-work { grid-template-columns: minmax(13rem, .85fr) minmax(0, 2fr); }
+.atlas-content[data-section="tezahur"] .atlas-work { grid-template-columns: minmax(16rem, min(35rem, 65%)) minmax(0, 1fr); }
+.atlas-exhibit { min-width: 0; margin: 0; }
+.atlas-exhibit[hidden] { display: none; }
+.atlas-niche {
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  margin-inline: auto;
+  width: min(100%, 42dvh);
   aspect-ratio: 2 / 3;
-  border-bottom: 0;
-  background: #21182a url('/theia/ui/identity-atlas/physical-manifestation-niche-1024w.webp') center / cover no-repeat;
+  border-radius: .3rem;
+  background: #241b22 url('/theia/ui/identity-atlas/physical-manifestation-niche-1024w.webp') center / cover no-repeat;
+  box-shadow: 0 8px 20px #0009;
 }
 .atlas-niche img {
   position: absolute;
@@ -63,11 +96,80 @@
   object-fit: contain;
   object-position: bottom center;
 }
-.atlas-frame { width: min(65%, 18rem); height: auto; margin: .6rem auto 1rem; }
-.atlas-manifestation .theia-empty-state { align-self: center; color: inherit; }
-.atlas-description { margin-block-start: .8rem; }
+.atlas-niche > p { max-width: 85%; padding: .5rem; background: #1b1520e8; color: #fff0d2; }
+.atlas-exhibit figcaption { text-align: center; margin-block-start: .4rem; color: var(--atlas-gold); }
+.atlas-exhibit button { justify-content: center; margin-inline: auto; padding-inline: .65rem; border-color: var(--atlas-rule); background: #2a2029; }
+.atlas-content[data-section="tezahur"] .atlas-niche { width: min(100%, 47dvh); }
+.atlas-overview { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr); gap: .55rem; }
+.atlas-wide { grid-column: 1 / -1; }
+.atlas-panel { padding: 0 .65rem .6rem; }
+.atlas-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 33px;
+  margin-block-end: .35rem;
+  color: var(--atlas-gold);
+  border-bottom: 1px solid #a77b5166;
+  font: 600 clamp(1.05rem,1.4vw,1.35rem)/1.1 var(--theia-font-display);
+}
+.atlas-panel h2 button {
+  display: flex;
+  align-items: center;
+  gap: .32rem;
+  text-align: start;
+  width: 100%;
+  min-height: 33px;
+  cursor: pointer;
+}
+.atlas-panel h2 button:hover { color: #fff0d2; text-decoration: underline; text-underline-offset: .18em; }
+.atlas-panel h2 .theia-icon { font-size: .75em; }
+.atlas-panel h2 button > span:last-child { margin-inline-start: auto; font-size: .8em; }
+.atlas-evolution { padding-bottom: 0; }
+.atlas-evolution h2 { border-bottom: 0; margin: 0; }
+.atlas-frame-content { text-align: center; padding: .35rem; color: var(--atlas-muted); }
+.atlas-frame-content img { width: min(100%, 24rem); height: auto; object-fit: contain; margin-inline: auto; }
+.atlas-overview .atlas-frame-content img { width: min(100%, 7rem); }
+.atlas-caption, .atlas-frame-content p { font: .75rem/1.3 var(--theia-font-ui); color: var(--atlas-muted); }
+.atlas-gallery { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .6rem; text-align: center; margin-block-start: .3rem; }
+.atlas-gallery--compact { grid-template-columns: repeat(6,minmax(0,1fr)); gap: .35rem; }
+.atlas-gallery--element.atlas-gallery--compact { grid-template-columns: repeat(7,minmax(0,1fr)); }
+.atlas-gallery li { min-width: 0; font: .75rem/1.3 var(--theia-font-ui); }
+.atlas-gallery img { width: min(100%, 10rem); height: auto; object-fit: contain; margin: auto auto .15rem; }
+.atlas-gallery--compact img { width: auto; height: clamp(2.4rem, 4.25vw, 4.15rem); max-width: 100%; }
+.atlas-gallery--element.atlas-gallery--compact img { height: clamp(1.8rem,3.7vw,3.6rem); }
+.atlas-identity { display: grid; gap: .38rem; margin-block: .65rem; }
+.atlas-identity dt { font: .73rem var(--theia-font-ui); color: var(--atlas-muted); }
+.atlas-identity dd, .atlas-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.atlas-motto {
+  padding: .4rem;
+  border-inline-start: 1px solid var(--atlas-rule);
+  background: linear-gradient(#301f32a8,#231a27d9), url('/theia/ui/identity-atlas/obsidian-amethyst-tablet-1024w.webp') center / cover;
+}
+.atlas-overview .atlas-identity dd { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.atlas-editor { display: grid; gap: .8rem; margin-block: 1rem; }
+.atlas-field { display: grid; gap: .25rem; }
+.atlas-field textarea { color: #fff0d2; background: #17121a; border: 1px solid var(--atlas-rule); padding: .5rem; resize: vertical; }
+.atlas-checkbox { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.atlas-shell .atlas-panel .theia-button { color: #f4e6ca; background: #382a38; border-color: var(--atlas-rule); }
+.atlas-layout > p a { text-decoration: underline; }
+@media (max-width: 1049px) {
+  .atlas-content[data-section="genel-bakis"] .atlas-work { grid-template-columns: minmax(0,1fr); }
+  .atlas-niche { width: min(100%, 22rem); }
+}
 @media (max-width: 767px) {
-  .atlas-layout { grid-template-columns: minmax(0, 1fr); }
+  .atlas-layout, .atlas-content[data-section="tezahur"] .atlas-work { grid-template-columns: minmax(0, 1fr); }
+  .atlas-rail-identity { display: flex; align-items: center; gap: .55rem; padding: .25rem 0 .45rem; text-align: start; }
+  .atlas-medallion { width: 2.6rem; margin: 0; }
   .atlas-rail nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .atlas-shell .theia-button { min-height: 44px; }
+  .atlas-rail nav button, .atlas-rail > a, .atlas-exhibit button, .atlas-panel h2 button { min-height: 44px; }
+  .atlas-niche { width: min(100%, 18rem); }
+  .atlas-content[data-section="tezahur"] .atlas-niche { width: min(100%, 24rem); }
+  .atlas-niche { background-image: url('/theia/ui/identity-atlas/physical-manifestation-niche-640w.webp'); }
+  .atlas-overview { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .atlas-overview > :nth-child(2) { grid-column: 1 / -1; grid-row: 1; }
+  .atlas-gallery--compact, .atlas-gallery--element.atlas-gallery--compact { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .atlas-gallery:not(.atlas-gallery--compact) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .atlas-gallery--compact img { height: 3.1rem; }
+  .atlas-gallery--element.atlas-gallery--compact img { height: 2.6rem; }
 }

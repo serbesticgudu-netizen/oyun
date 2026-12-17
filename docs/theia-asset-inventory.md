@@ -146,3 +146,11 @@ Büstlerde gerçek alfa var. Kaynak kadrajı ve çerçevesiz tuval korundu. Guar
 | `obsidian-amethyst-tablet-1024w.webp` | 2918549 | 302116 | 1024×1024 | Var |
 | `persona-seal-frame-640w.webp` | 2594085 | 122060 | 640×640 | Var |
 | `physical-manifestation-niche-1024w.webp` | 3161395 | 404030 | 1024×1536 | Opak |
+
+### Kimlik Atlası · Faz B.1
+
+Genel Bakış için Alfa kanallı 256 px arketip, unsur, pusula ve mühür
+WebP türevleri, mobil niş için 640 px opak WebP eklendi.
+Masaüstünde 1024 px niş kullanılır. Arketip ve unsur ayrıntılarında
+masaüstü 640 px, mobil 256 px türevleri kullanılır. Kaynak kadrajı
+korunur. Guardian ve Mystic büstlerine büyüten kırpma uygulanmaz.
