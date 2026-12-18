@@ -41,7 +41,6 @@ import {
 
 import {
   prepareReflection,
-  hasRitualApproval,
 } from '@/lib/identity/ritual/reflection'
 
 import {
@@ -49,6 +48,10 @@ import {
   saveRitualDraft,
   deleteRitualDraft,
 } from '@/lib/identity/ritual/storage'
+
+import { commitRitual } from '@/lib/identity/ritual/persistence'
+import { rebaseRitualDraft } from '@/lib/identity/ritual/snapshot'
+import { compareRitualIdentity, type AtlasIdentitySnapshot } from '@/lib/identity/ritual/comparison'
 
 import RitualThresholds from './RitualThresholds'
 import RitualMirror from './RitualMirror'
@@ -183,6 +186,11 @@ export default function RitualExperience({
   const [request, setRequest] =
     useState(0)
 
+  const [busy, setBusy] = useState(false)
+  const [completed, setCompleted] = useState<string | null>(null)
+  const operation = useRef(false)
+  const accessEpoch = useRef(0)
+
   const headingRef =
     useRef<HTMLHeadingElement>(null)
 
@@ -217,6 +225,10 @@ export default function RitualExperience({
         ) {
 
           accessLost = true
+          accessEpoch.current++
+          setCompleted(null)
+          setBusy(false)
+          operation.current = false
 
           setDraft(null)
           setAvailableDraft(null)
@@ -332,6 +344,9 @@ export default function RitualExperience({
 
     return () => {
       active = false
+      // Invalidate pending operations on effect cleanup.
+// eslint-disable-next-line react-hooks/exhaustive-deps
+accessEpoch.current++
       subscription.unsubscribe()
     }
 
@@ -406,7 +421,7 @@ export default function RitualExperience({
     updater: DraftUpdater,
   ) {
 
-    if (!draft || status !== 'ready') {
+    if (operation.current || !draft || status !== 'ready') {
       return
     }
 
@@ -430,7 +445,7 @@ export default function RitualExperience({
 
   function begin() {
 
-    if (!owner || !accountId) return
+    if (operation.current || !owner || !accountId) return
 
     if (availableDraft) {
 
@@ -453,6 +468,7 @@ export default function RitualExperience({
     }
 
     setAvailableDraft(null)
+    setCompleted(null)
     setNotice('')
     setError('')
 
@@ -489,7 +505,7 @@ export default function RitualExperience({
 
   function discard() {
 
-    if (!owner || !accountId) return
+    if (operation.current || !owner || !accountId) return
 
     if (!window.confirm(
       'Ritüel taslağını silmek istiyor musun? ' +
@@ -514,7 +530,7 @@ export default function RitualExperience({
 
   function changeRemember(value: boolean) {
 
-    if (!owner || !accountId) return
+    if (operation.current || !owner || !accountId) return
 
     if (!value) {
 
@@ -571,6 +587,38 @@ export default function RitualExperience({
   }
 
 
+  async function save(snapshot: AtlasIdentitySnapshot) {
+    if (operation.current || !draft || !accountId || !owner) return
+    const comparison = compareRitualIdentity(snapshot, draft)
+    if (comparison.stale || !comparison.sections.some(section => section.approved)) return
+    if (!window.confirm(`Seçilen bileşenler Atlasına aktarılacak. ${comparison.approvedRemovals} değer kaldırılacak; değişen paylaşım izinleri kapatılacak. Onaylıyor musun?`)) return
+    operation.current = true
+    setBusy(true)
+    setError('')
+    const epoch = accessEpoch.current
+    try {
+      const result = await commitRitual(draft, accountId)
+      if (epoch !== accessEpoch.current) return
+      if (result.status === 'saved' || result.status === 'unchanged') {
+        setDraft(null)
+        setAvailableDraft(null)
+        setRemember(false)
+        setOwner({ ...owner, revizyon: result.revision })
+        const deleted = deleteRitualDraft(accountId, draft.personaId)
+        setNotice(deleted ? '' : 'Kayıt tamamlandı ancak yerel taslak silinemedi. Tarayıcıdaki taslağı ayrıca temizle.')
+        setCompleted(result.status === 'saved' ? 'Kimliğin Atlasına aktarıldı.' : 'Kimliğin zaten güncel. Yeni revizyon oluşturulmadı.')
+      } else {
+        setError(result.message)
+        setDraft(current => current ? { ...current, approval: { archetypes: false, elements: false, compass: false, seal: false } } : current)
+      }
+    } finally {
+      if (epoch === accessEpoch.current) {
+        operation.current = false
+        setBusy(false)
+      }
+    }
+  }
+
   function retry() {
 
     setStatus('loading')
@@ -612,6 +660,7 @@ export default function RitualExperience({
           href={`/persona/${id}`}
           onClick={event => {
 
+            if (operation.current) { event.preventDefault(); return }
             if (
               draft &&
               !window.confirm(
@@ -709,7 +758,14 @@ export default function RitualExperience({
             )}
 
 
-            {!draft && (
+            {completed && (
+              <section className="ritual-message" role="status">
+                <h1>{completed}</h1>
+                <p>Persona Mührün ve onaylamadığın bileşenler korundu.</p>
+                <Link href={`/persona/${id}`}>Kimlik Atlasına dön</Link>
+              </section>
+            )}
+            {!draft && !completed && (
               <section className="ritual-intro">
 
                 <RitualEmblem />
@@ -828,6 +884,7 @@ export default function RitualExperience({
                       type="button"
                       className="ritual-text-button"
                       onClick={discard}
+                      disabled={busy}
                     >
                       Önceki taslağı sil
                     </button>
@@ -884,7 +941,7 @@ export default function RitualExperience({
                         key={item}
                         type="button"
                         disabled={
-                          !canEnterStep(
+                          busy || !canEnterStep(
                             draft,
                             item,
                           )
@@ -959,10 +1016,15 @@ export default function RitualExperience({
                   )}
 
 
-                  {step === 'sealing' && (
+                  {step === 'sealing' && accountId && (
                     <RitualSealing
+                      key={`${draft.id}:${accountId}`}
                       draft={draft}
                       onChange={updateDraft}
+                      accountId={accountId}
+                      busy={busy}
+                      onSave={save}
+                      onRebase={snapshot => updateDraft(current => rebaseRitualDraft(current, snapshot))}
                     />
                   )}
 
@@ -976,7 +1038,7 @@ export default function RitualExperience({
                     <button
                       type="button"
                       className="ritual-button"
-                      disabled={step === 'calling'}
+                      disabled={busy || step === 'calling'}
                       onClick={back}
                     >
                       ← Önceki Eşik
@@ -1000,16 +1062,6 @@ export default function RitualExperience({
                   </div>
 
 
-                  {step === 'sealing' &&
-                    hasRitualApproval(draft) && (
-
-                    <p className="ritual-caption">
-                      Kimlik bileşenlerin seçildi.
-                      Atlas aktarımı henüz etkin değil.
-                    </p>
-                  )}
-
-
                   <div className="ritual-draft-controls">
 
                     <label className="ritual-consent">
@@ -1017,6 +1069,7 @@ export default function RitualExperience({
                       <input
                         type="checkbox"
                         checked={remember}
+                        disabled={busy}
                         onChange={event =>
                           changeRemember(
                             event.target.checked
@@ -1032,6 +1085,7 @@ export default function RitualExperience({
                       type="button"
                       className="ritual-text-button"
                       onClick={discard}
+                      disabled={busy}
                     >
                       Yolculuğu sıfırla
                     </button>
