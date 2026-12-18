@@ -8,6 +8,7 @@ import { portalFontClass } from '@/components/portal/portalFonts'
 import { TheiaButton } from '@/components/ui/TheiaControls'
 import { TheiaIcon } from '@/components/ui/TheiaPanel'
 import AtlasEditor from './AtlasEditor'
+import AtlasResonance from './AtlasResonance'
 import { AtlasFrame, AtlasGallery, AtlasPanel } from './AtlasGalleries'
 import { createClient } from '@/lib/supabase'
 import '@/styles/theme.css'
@@ -192,6 +193,7 @@ export default function IdentityAtlas({ id }: { id: string | null }) {
               <AtlasFrame kind={section} />
             </AtlasPanel>}
             {(section === 'arketipler' || section === 'unsurlar') && <AtlasPanel title={sectionTitle} icon="kozmogenez">
+              <AtlasResonance key={section} id={atlas.persona_id} section={section} onDirty={onDirty} onSaved={() => setRequest(value => value + 1)} />
               <AtlasGallery kind={section === 'arketipler' ? 'archetype' : 'element'} />
             </AtlasPanel>}
             {section === 'evrim' && <AtlasPanel title="Kimlik Evrimi" icon="arsiv">

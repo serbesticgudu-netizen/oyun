@@ -241,3 +241,9 @@
 @media (max-width: 850px) {
   .atlas-editor-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.atlas-resonance { margin-block: .8rem; padding: .75rem; border: 1px solid #8f6d4978; }
+.atlas-resonance h3 { color: var(--atlas-gold); font: 600 1.25rem var(--theia-font-display); }
+.atlas-resonance select { color: #fff0d2; background: #120f17; border: 1px solid var(--atlas-rule); padding: .45rem; min-width: 0; }
+.atlas-resonance .atlas-field + .atlas-field { margin-block-start: .5rem; }
+.atlas-gallery .atlas-caption { margin-block-start: .2rem; }

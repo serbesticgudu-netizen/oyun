@@ -1,19 +1,9 @@
 import Image from 'next/image'
 import { TheiaIcon } from '@/components/ui/TheiaPanel'
+import { archetypeIds, archetypes, elementIds, elements, families } from '@/lib/identity/catalog'
 import type { ReactNode } from 'react'
 
 const assets = '/theia/ui/identity-atlas'
-
-const archetypes = [
-  ['sage', 'Bilge'], ['ruler', 'Hükümdar'], ['warrior', 'Savaşçı'], ['explorer', 'Gezgin'],
-  ['creator', 'Yaratıcı'], ['healer', 'Şifacı'], ['mystic', 'Mistik'], ['lover', 'Âşık'],
-  ['rebel', 'Asi'], ['guardian', 'Muhafız'], ['jester', 'Hokkabaz'], ['alchemist', 'Simyacı'],
-] as const
-
-const elements = [
-  ['gaia', 'Toprak'], ['hydor', 'Su'], ['aer', 'Hava'], ['pyr', 'Ateş'],
-  ['phos', 'Işık'], ['skia', 'Gölge'], ['aither', 'Eter'],
-] as const
 
 export function AtlasPanel({ title, icon, children, onOpen, className = '' }: {
   title: string; icon: string; children?: ReactNode; onOpen?: () => void; className?: string
@@ -36,21 +26,24 @@ export function AtlasFrame({ kind, compact = false }: { kind: 'pusula' | 'muhur'
 }
 
 export function AtlasGallery({ kind, compact = false }: { kind: 'archetype' | 'element'; compact?: boolean }) {
-  const catalog = kind === 'archetype' ? archetypes : elements
+  const catalog = kind === 'archetype'
+    ? archetypeIds.map(id => ({ id, name: archetypes[id][0], family: families[archetypes[id][1]], description: archetypes[id][2] }))
+    : elementIds.map(id => ({ id, name: compact ? elements[id][1] : `${elements[id][0]} — ${elements[id][1]}`, family: null, description: elements[id][2] }))
   const items = compact && kind === 'archetype' ? catalog.slice(0, 6) : catalog
   const size = compact ? 256 : 640
   return <>
     <p className="atlas-caption">{kind === 'archetype'
-      ? 'Keşif galerisi · Persona ataması içermez.'
-      : 'Unsur galerisi · Persona dağılımı içermez.'}</p>
+      ? 'Keşif galerisi. Arketipler kurgusal persona doğasını anlatır.'
+      : 'Unsur galerisi. Işık ve Gölge ahlaki derece, Eter üstünlük ifade etmez.'}</p>
     <ul className={`atlas-gallery atlas-gallery--${kind}${compact ? ' atlas-gallery--compact' : ''}`}>
-      {items.map(([key, name]) => <li key={key}>
+      {items.map(({ id, name, family, description }) => <li key={id}>
         <picture>
-          {!compact && <source media="(max-width: 767px)" srcSet={`${assets}/${kind}-${key}-256w.webp`} />}
+          {!compact && <source media="(max-width: 767px)" srcSet={`${assets}/${kind}-${id}-256w.webp`} />}
           <Image unoptimized loading="lazy" width={size} height={size} alt=""
-            src={`${assets}/${kind}-${key}-${size}w.webp`} />
+            src={`${assets}/${kind}-${id}-${size}w.webp`} />
         </picture>
         <span>{name}</span>
+        {!compact && <p className="atlas-caption">{family && <>{family}<br /></>}{description}</p>}
       </li>)}
     </ul>
   </>
