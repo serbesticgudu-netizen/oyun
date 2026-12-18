@@ -483,3 +483,665 @@
     max-width: 320px;
   }
 }
+
+/* THEIA — Persona Seal Workshop */
+
+.seal-workshop {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: clamp(12px, 2vw, 24px);
+  min-width: 0;
+  color: #e8d7b8;
+  color-scheme: dark;
+}
+
+.seal-workshop-controls,
+.seal-workshop-preview {
+  min-width: 0;
+}
+
+.seal-workshop-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.seal-workshop-tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 6px 2px;
+  border: 1px solid #665338;
+  border-radius: 5px;
+  background: #1b1b23;
+  color: #b8a78d;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.seal-workshop-tabs button span:first-child {
+  font-size: 20px;
+  color: #d9b36a;
+}
+
+.seal-workshop-tabs button[data-active="true"] {
+  border-color: #d9b36a;
+  background: linear-gradient(
+    145deg,
+    #51402b,
+    #24212a
+  );
+  color: #f4e6ca;
+}
+
+.seal-workshop-panel {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #554735;
+  border-radius: 6px;
+  background: linear-gradient(
+    145deg,
+    rgba(37, 32, 43, 0.9),
+    rgba(17, 19, 25, 0.95)
+  );
+}
+
+.seal-workshop-panel h3,
+.seal-workshop-panel h4 {
+  color: #d9b36a;
+  margin: 0 0 8px;
+}
+
+.seal-workshop-panel h4 {
+  margin-top: 18px;
+}
+
+.seal-workshop-panel > p {
+  color: #b8aa96;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0 0 14px;
+}
+
+.seal-symbol-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seal-symbol-option,
+.seal-frame-option,
+.seal-material-option,
+.seal-accent-option {
+  min-width: 0;
+  border: 1px solid #5c4b37;
+  border-radius: 5px;
+  background: linear-gradient(
+    145deg,
+    #292630,
+    #171920
+  );
+  color: #d9b36a;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.seal-symbol-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 70px;
+  padding: 8px 3px;
+}
+
+.seal-symbol-icon {
+  display: block;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  color: #d9b36a;
+}
+
+.seal-symbol-option span,
+.seal-frame-option span,
+.seal-material-option span,
+.seal-accent-option span {
+  font-size: 11px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  color: #d8c8ad;
+}
+
+.seal-workshop button[data-selected="true"] {
+  border-color: #d9b36a;
+  background: linear-gradient(
+    145deg,
+    #59442c,
+    #2c252b
+  );
+  box-shadow:
+    inset 0 0 12px rgba(217, 179, 106, 0.12);
+}
+
+.seal-workshop button:hover:not(:disabled) {
+  border-color: #e8d7b8;
+}
+
+.seal-workshop button:focus-visible,
+.seal-workshop select:focus-visible {
+  outline: 2px solid #d9b36a;
+  outline-offset: 3px;
+}
+
+.seal-workshop button:disabled,
+.seal-workshop select:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.seal-symbol-meaning {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-left: 2px solid #b07d49;
+  background: rgba(217, 179, 106, 0.05);
+}
+
+.seal-symbol-meaning strong {
+  color: #d9b36a;
+  font-size: 13px;
+}
+
+.seal-symbol-meaning span {
+  color: #c9bca7;
+  font-size: 12px;
+}
+
+.seal-frame-grid,
+.seal-material-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.seal-frame-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+}
+
+.seal-frame-option svg {
+  max-width: 104px;
+}
+
+.seal-material-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 6px;
+}
+
+.seal-material-swatch {
+  display: block;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 215, 184, 0.4);
+  box-shadow: 0 3px 8px #0006;
+}
+
+.seal-accent-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seal-accent-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 4px;
+}
+
+.seal-accent-swatch {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #a58c64;
+  border-radius: 50%;
+}
+
+.seal-companion-slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.seal-companion-slot {
+  position: relative;
+  border: 1px solid #665338;
+  border-radius: 5px;
+  background: #1b1c23;
+}
+
+.seal-companion-slot[data-active="true"] {
+  border-color: #d9b36a;
+  background: #30282a;
+}
+
+.seal-companion-slot > button:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 28px 8px 8px;
+  border: 0;
+  background: transparent;
+  color: #d9b36a;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.seal-remove-companion {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #665338;
+  border-radius: 4px;
+  background: #171920;
+  color: #e8d7b8;
+  cursor: pointer;
+}
+
+.seal-select-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+  color: #d9b36a;
+  font-size: 12px;
+}
+
+.seal-select-field select {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid #665338;
+  border-radius: 4px;
+  background: #1b1b23;
+  color: #e8d7b8;
+}
+
+.seal-select-field select option {
+  background: #1b1b23;
+  color: #e8d7b8;
+}
+
+.seal-workshop-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: start;
+  padding: clamp(12px, 2vw, 22px);
+  border: 1px solid #665338;
+  border-radius: 6px;
+  background: radial-gradient(
+    ellipse at 50% 35%,
+    #34303c,
+    #1a1b23 60%,
+    #101319
+  );
+}
+
+.seal-preview-eyebrow {
+  color: #d9b36a;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 10px;
+}
+
+.seal-preview-stage {
+  width: 100%;
+  max-width: 340px;
+  margin: 12px auto;
+  aspect-ratio: 1;
+}
+
+.seal-workshop-preview h3 {
+  color: #e8d7b8;
+  margin: 4px 0;
+  text-align: center;
+}
+
+.seal-workshop-preview > p {
+  color: #b8aa96;
+  font-size: 12px;
+  text-align: center;
+}
+
+.seal-preview-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin: 14px 0;
+}
+
+.seal-preview-summary > div {
+  padding: 9px;
+  border: 1px solid #514636;
+  background: #14151c88;
+  border-radius: 4px;
+}
+
+.seal-preview-summary dt {
+  color: #b9945e;
+  font-size: 10px;
+}
+
+.seal-preview-summary dd {
+  margin: 4px 0 0;
+  color: #e8d7b8;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.seal-preview-note {
+  color: #a89b87;
+  font-size: 11px;
+  font-style: italic;
+}
+
+@media (max-width: 1100px) {
+  .seal-symbol-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .seal-workshop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .seal-workshop-preview {
+    grid-row: 1;
+  }
+
+  .seal-preview-stage {
+    max-width: 240px;
+  }
+
+  .seal-symbol-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .seal-workshop-tabs button {
+    min-height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seal-workshop button {
+    transition: none;
+  }
+}
+
+/* THEIA — Persona Seal Integration */
+
+.atlas-seal {
+  min-width: 0;
+  color-scheme: dark;
+}
+
+.seal-result {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1.3fr);
+  align-items: center;
+  gap: clamp(12px, 2vw, 24px);
+  padding: 16px 0;
+}
+
+.seal-result-visual {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(128, 93, 156, 0.14),
+    transparent 70%
+  );
+}
+
+.seal-result-visual svg {
+  max-width: 380px;
+}
+
+.seal-result-values {
+  display: grid;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.seal-result-values > div {
+  min-width: 0;
+  min-height: 65px;
+  padding: 12px;
+  border: 1px solid #554735;
+  border-radius: 5px;
+  background: linear-gradient(
+    145deg,
+    #292630,
+    #171920
+  );
+}
+
+.seal-result-values dt {
+  color: #d9b36a;
+  font-size: 11px;
+}
+
+.seal-result-values dd {
+  margin: 5px 0 0;
+  color: #e8d7b8;
+  overflow-wrap: anywhere;
+}
+
+.seal-privacy-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid #554735;
+  border-radius: 5px;
+  background: rgba(20, 21, 28, 0.8);
+}
+
+.seal-privacy-panel input {
+  accent-color: #d9b36a;
+}
+
+.seal-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 180px;
+  padding: 20px;
+  color: #b8aa96;
+  text-align: center;
+}
+
+.seal-empty > span {
+  color: #b9945e;
+  font-size: 64px;
+  line-height: 1;
+  opacity: 0.6;
+}
+
+.seal-server-version {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid #665338;
+  border-radius: 5px;
+  background: #191b23;
+  color: #e8d7b8;
+}
+
+.seal-server-version svg {
+  max-width: 160px;
+}
+
+@media (max-width: 760px) {
+  .seal-result {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .seal-result-visual svg {
+    max-width: 280px;
+  }
+
+  .seal-result-values > div {
+    padding: 9px;
+  }
+}
+
+/* THEIA — Persona Seal Overview */
+
+.atlas-seal-medallion {
+  display: grid;
+  place-items: center;
+  width: min(100%, 7rem);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(128, 93, 156, 0.12),
+    transparent 72%
+  );
+}
+
+.atlas-seal-medallion[data-filled="false"] {
+  border: 1px solid rgba(176, 125, 73, 0.35);
+  box-shadow:
+    inset 0 0 0 5px rgba(176, 125, 73, 0.04),
+    inset 0 0 0 6px rgba(176, 125, 73, 0.18);
+}
+
+.atlas-seal-medallion svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-height: 740px) and (min-width: 761px) {
+  .atlas-seal-medallion {
+    width: min(100%, 6.25rem);
+  }
+}
+/* THEIA — C.4 Workshop Refinement */
+
+.seal-workshop-tabs button {
+  min-height: 48px;
+  font-size: 12px;
+  gap: 3px;
+}
+
+.seal-workshop-tabs button span:first-child {
+  font-size: 19px;
+}
+
+.seal-symbol-option {
+  min-height: 60px;
+  padding: 5px 3px;
+  gap: 4px;
+}
+
+.seal-symbol-option span {
+  font-size: 12px;
+}
+
+.seal-symbol-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.seal-workshop-preview {
+  padding: 12px;
+}
+
+.seal-preview-stage {
+  max-width: 280px;
+  margin: 8px auto;
+}
+
+.seal-preview-summary {
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.seal-preview-summary > div {
+  padding: 6px 9px;
+}
+
+.seal-privacy-panel {
+  margin-top: 10px;
+  padding: 10px;
+  gap: 6px;
+}
+
+.seal-workshop-panel {
+  padding: 12px;
+}
+
+.seal-symbol-meaning {
+  margin-top: 8px;
+  padding: 8px 10px;
+}
+
+@media (min-width: 1101px)
+  and (max-height: 950px) {
+
+  .seal-preview-stage {
+    max-width: 240px;
+  }
+
+  .seal-workshop-tabs {
+    margin-bottom: 10px;
+  }
+
+  .seal-symbol-option {
+    min-height: 54px;
+  }
+}

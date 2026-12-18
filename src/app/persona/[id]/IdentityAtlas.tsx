@@ -11,7 +11,9 @@ import AtlasEditor from './AtlasEditor'
 import AtlasResonance from './AtlasResonance'
 import AtlasCompass from './AtlasCompass'
 import CompassOverview from './CompassOverview'
-import { AtlasFrame, AtlasGallery, AtlasPanel } from './AtlasGalleries'
+import AtlasSeal from './AtlasSeal'
+import SealOverview from './SealOverview'
+import { AtlasGallery, AtlasPanel } from './AtlasGalleries'
 import { createClient } from '@/lib/supabase'
 import '@/styles/theme.css'
 import '@/styles/portal-v2.css'
@@ -175,9 +177,16 @@ export default function IdentityAtlas({ id }: { id: string | null }) {
                   Kimliğimi Düzenle
                 </TheiaButton>}
               </AtlasPanel>
-              <AtlasPanel title="Persona Mührü" icon="kadim-tabletler" onOpen={() => openSection('muhur')}>
-                <AtlasFrame kind="muhur" compact />
-              </AtlasPanel>
+              <AtlasPanel
+  title="Persona Mührü"
+  icon="kadim-tabletler"
+  onOpen={() => openSection('muhur')}
+>
+  <SealOverview
+    key={`${atlas.persona_id}:${request}`}
+    id={atlas.persona_id}
+  />
+</AtlasPanel>
               <AtlasPanel className="atlas-wide" title="Arketipler Panteonu" icon="oyun-arkadaslari" onOpen={() => openSection('arketipler')}>
                 <AtlasGallery kind="archetype" compact />
               </AtlasPanel>
@@ -206,8 +215,18 @@ export default function IdentityAtlas({ id }: { id: string | null }) {
 )}
 
 {section === 'muhur' && (
-  <AtlasPanel title={sectionTitle} icon="harita">
-    <AtlasFrame kind="muhur" />
+  <AtlasPanel
+    title={sectionTitle}
+    icon="kadim-tabletler"
+  >
+    <AtlasSeal
+      key={atlas.persona_id}
+      id={atlas.persona_id}
+      onDirty={onDirty}
+      onSaved={() =>
+        setRequest(value => value + 1)
+      }
+    />
   </AtlasPanel>
 )}
             {(section === 'arketipler' || section === 'unsurlar') && <AtlasPanel title={sectionTitle} icon="kozmogenez">
