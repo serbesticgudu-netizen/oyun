@@ -1145,3 +1145,38 @@
     min-height: 54px;
   }
 }
+
+.atlas-rail .atlas-ritual-entry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 8px;
+  margin-top: 12px;
+  border: 1px solid rgba(217, 179, 106, .45);
+  border-radius: 5px;
+  background: linear-gradient(
+    135deg,
+    rgba(176, 125, 73, .16),
+    rgba(75, 52, 89, .18)
+  );
+  color: #e8d7b8;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background .2s ease,
+    border-color .2s ease;
+}
+
+.atlas-rail .atlas-ritual-entry:hover {
+  border-color: #d9b36a;
+  background: rgba(176, 125, 73, .22);
+}
+
+.atlas-ritual-entry svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}

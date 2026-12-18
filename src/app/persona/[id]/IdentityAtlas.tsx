@@ -146,6 +146,15 @@ export default function IdentityAtlas({ id }: { id: string | null }) {
             {sections.map(([key, label, icon]) => <button type="button" key={key} aria-current={section === key ? 'location' : undefined}
               onClick={() => openSection(key)}><TheiaIcon name={icon} />{label}</button>)}
           </nav>
+          {atlas.sahip && (
+  <Link
+    className="atlas-ritual-entry"
+    href={`/persona/${atlas.persona_id}/rituel`}
+  >
+    <TheiaIcon name="kozmogenez" />
+    <span>Varoluşun Yedi Eşiği</span>
+  </Link>
+)}
           <Link href={`/portal/${atlas.persona_id}`}>← Persona Portalı</Link>
         </aside>
         <article className="atlas-content" aria-labelledby="atlas-title" data-section={section}>
