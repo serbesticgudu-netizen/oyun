@@ -9,6 +9,8 @@ import { TheiaButton } from '@/components/ui/TheiaControls'
 import { TheiaIcon } from '@/components/ui/TheiaPanel'
 import AtlasEditor from './AtlasEditor'
 import AtlasResonance from './AtlasResonance'
+import AtlasCompass from './AtlasCompass'
+import CompassOverview from './CompassOverview'
 import { AtlasFrame, AtlasGallery, AtlasPanel } from './AtlasGalleries'
 import { createClient } from '@/lib/supabase'
 import '@/styles/theme.css'
@@ -162,7 +164,10 @@ export default function IdentityAtlas({ id }: { id: string | null }) {
 
             {section === 'genel-bakis' && <div className="atlas-overview">
               <AtlasPanel title="Varoluşsal Pusula" icon="harita" onOpen={() => openSection('pusula')}>
-                <AtlasFrame kind="pusula" compact />
+                <CompassOverview
+  key={`${atlas.persona_id}:${request}`}
+  id={atlas.persona_id}
+/>
               </AtlasPanel>
               <AtlasPanel title="Öz Kimlik" icon="persona" onOpen={() => openSection('oz-kimlik')}>
                 <CoreIdentity atlas={atlas} />
@@ -189,9 +194,22 @@ export default function IdentityAtlas({ id }: { id: string | null }) {
             {section === 'tezahur' && atlas.fiziksel_betimleme && <AtlasPanel title="Fiziksel betimleme" icon="persona">
               <p className="atlas-description">{atlas.fiziksel_betimleme}</p>
             </AtlasPanel>}
-            {(section === 'pusula' || section === 'muhur') && <AtlasPanel title={sectionTitle} icon="harita">
-              <AtlasFrame kind={section} />
-            </AtlasPanel>}
+            {section === 'pusula' && (
+  <AtlasPanel title={sectionTitle} icon="harita">
+    <AtlasCompass
+      key={atlas.persona_id}
+      id={atlas.persona_id}
+      onDirty={onDirty}
+      onSaved={() => setRequest(value => value + 1)}
+    />
+  </AtlasPanel>
+)}
+
+{section === 'muhur' && (
+  <AtlasPanel title={sectionTitle} icon="harita">
+    <AtlasFrame kind="muhur" />
+  </AtlasPanel>
+)}
             {(section === 'arketipler' || section === 'unsurlar') && <AtlasPanel title={sectionTitle} icon="kozmogenez">
               <AtlasResonance key={section} id={atlas.persona_id} section={section} onDirty={onDirty} onSaved={() => setRequest(value => value + 1)} />
               <AtlasGallery kind={section === 'arketipler' ? 'archetype' : 'element'} />
