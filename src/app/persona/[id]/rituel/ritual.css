@@ -1318,3 +1318,26 @@ button[data-selected="true"]
   }
 
 }
+
+
+/* D.1.7 — Cinematic scene foundation */
+.ritual-scene-sequence { display:grid; gap:14px; min-width:0; }
+.ritual-scene-nav, .ritual-scene-controls { display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; }
+.ritual-scene-nav button { min-width:44px; min-height:38px; border:1px solid var(--r-border); background:#161b20; color:var(--r-muted); border-radius:3px; }
+.ritual-scene-nav button[data-complete="true"] { color:var(--r-gold); }
+.ritual-scene-nav button[aria-current="step"] { border-color:var(--r-gold); background:#493622; color:var(--r-marble); }
+.ritual-scene-frame { min-width:0; animation:ritual-scene-enter .32s ease-out; }
+@keyframes ritual-scene-enter { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+.ritual-scene-controls { justify-content:space-between; color:var(--r-muted); font-size:13px; }
+.ritual-choice-art { position:relative; display:block; width:100%; aspect-ratio: 1.8; overflow:hidden; background:radial-gradient(ellipse,#59402c55,transparent 70%); }
+.ritual-choice-art img { object-fit:contain; }
+.ritual-object-grid { grid-template-columns:repeat(6,minmax(0,1fr)); }
+.ritual-object-grid .ritual-choice-card, .ritual-realm-grid .ritual-choice-card { padding:8px 10px 12px; justify-content:flex-start; gap:5px; min-height:0; }
+.ritual-object-grid .ritual-choice-description, .ritual-realm-grid .ritual-choice-description { font-size:12px; line-height:1.4; }
+.ritual-realm-grid .ritual-choice-art { aspect-ratio: 16/9; }
+.ritual-realm-grid .ritual-choice-art img { object-fit:cover; }
+.ritual-calling-grid .ritual-choice-card { min-height:260px; background:radial-gradient(ellipse at 50% 25%,#71533244,transparent 60%),linear-gradient(160deg,#26282e,#12171c); }
+.ritual-calling-grid .ritual-choice-symbol { font-size:54px; color:var(--r-gold); }
+@media(max-width:1000px) { .ritual-object-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media(max-width:700px) { .ritual-object-grid,.ritual-realm-grid,.ritual-calling-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .ritual-calling-grid .ritual-choice-card { min-height:180px; } .ritual-scene-controls .ritual-button { padding:8px; } }
+@media(prefers-reduced-motion:reduce) { .ritual-scene-frame { animation:none; } }

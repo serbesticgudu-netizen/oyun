@@ -1,6 +1,9 @@
 
 'use client'
 
+import { useState, type ReactNode } from 'react'
+import Image from 'next/image'
+
 import {
   compassAxes,
   compassAxisIds,
@@ -48,6 +51,7 @@ type ChoiceCardProps = {
   disabled?: boolean
   onSelect: () => void
   symbol?: string
+  image?: string
 }
 
 
@@ -57,8 +61,10 @@ function ChoiceCard({
   disabled = false,
   onSelect,
   symbol,
+  image,
 }: ChoiceCardProps) {
 
+  const [failed, setFailed] = useState(false)
   return (
     <button
       type="button"
@@ -69,7 +75,9 @@ function ChoiceCard({
       onClick={onSelect}
     >
 
-      {symbol && (
+      {image && !failed ? (
+        <span className="ritual-choice-art"><Image src={image} alt="" fill sizes="(max-width: 700px) 45vw, 240px" onError={() => setFailed(true)} /></span>
+      ) : symbol && (
         <span
           className="ritual-choice-symbol"
           aria-hidden="true"
@@ -125,6 +133,30 @@ function SelectionHeading({
 }
 
 
+function SceneSequence({ children, completed }: { children: ReactNode[]; completed: boolean[] }) {
+  const [index, setIndex] = useState(() => {
+    const first = completed.findIndex(value => !value)
+    return first < 0 ? 0 : first
+  })
+  return (
+    <div className="ritual-scene-sequence">
+      <nav className="ritual-scene-nav" aria-label="Eşik içindeki sahneler">
+        {children.map((_, i) => (
+          <button key={i} type="button" aria-current={i === index ? 'step' : undefined}
+            aria-label={`Sahne ${i + 1}${completed[i] ? ', tamamlandı' : ''}`}
+            data-complete={completed[i]} onClick={() => setIndex(i)}>{i + 1}{completed[i] ? ' ✓' : ''}</button>
+        ))}
+      </nav>
+      <div className="ritual-scene-frame" key={index}>{children[index]}</div>
+      <div className="ritual-scene-controls">
+        <button type="button" className="ritual-button" disabled={index === 0} onClick={() => setIndex(i => i - 1)}>← Önceki sahne</button>
+        <span aria-live="polite">{index + 1} / {children.length}</span>
+        <button type="button" className="ritual-button primary" disabled={index === children.length - 1 || !completed[index]} onClick={() => setIndex(i => i + 1)}>Sonraki sahne →</button>
+      </div>
+    </div>
+  )
+}
+
 // I — Calling
 
 function CallingThreshold({
@@ -177,7 +209,7 @@ function ObjectsThreshold({
 }: Props) {
 
   return (
-    <div className="ritual-selection-groups">
+    <SceneSequence completed={draft.answers.objects.map(value => value !== null)}>
 
       {([0, 1] as const).map(slot => {
 
@@ -211,6 +243,8 @@ function ObjectsThreshold({
                 <ChoiceCard
                   key={object.id}
                   content={object}
+                  image={`/theia/identity-ritual/artifacts/${object.id}.webp`}
+                  symbol="◇"
                   selected={
                     selected === object.id
                   }
@@ -257,7 +291,7 @@ function ObjectsThreshold({
         )
       })}
 
-    </div>
+    </SceneSequence>
   )
 }
 
@@ -281,7 +315,7 @@ function RealmsThreshold({
 }: Props) {
 
   return (
-    <div className="ritual-selection-groups">
+    <SceneSequence completed={realmContexts.map(context => draft.answers.realms[context] !== undefined)}>
 
       {realmContexts.map(context => (
 
@@ -311,6 +345,7 @@ function RealmsThreshold({
               <ChoiceCard
                 key={realm.id}
                 content={realm}
+                image={`/theia/identity-ritual/realms/realm-${realm.id}.webp`}
                 symbol={realmSymbols[realm.id]}
                 selected={
                   draft.answers.realms[context]
@@ -335,12 +370,9 @@ function RealmsThreshold({
 
       ))}
 
-      <p className="ritual-caption">
-        Aynı diyarla farklı biçimlerde
-        bağ kurabilirsin.
-      </p>
 
-    </div>
+
+    </SceneSequence>
   )
 }
 
@@ -353,7 +385,7 @@ function EncountersThreshold({
 }: Props) {
 
   return (
-    <div className="ritual-selection-groups">
+    <SceneSequence completed={ritualEncounterOrder.map(id => draft.answers.encounters[id] !== undefined)}>
 
       {ritualEncounterOrder.map(
         (encounterId, index) => {
@@ -411,7 +443,7 @@ function EncountersThreshold({
         }
       )}
 
-    </div>
+    </SceneSequence>
   )
 }
 
@@ -424,7 +456,7 @@ function PathsThreshold({
 }: Props) {
 
   return (
-    <div className="ritual-selection-groups">
+    <SceneSequence completed={compassAxisIds.map((_, i) => draft.answers.compass[i] !== undefined)}>
 
       {compassAxisIds.map((axis, index) => {
 
@@ -600,7 +632,7 @@ function PathsThreshold({
         )
       })}
 
-    </div>
+    </SceneSequence>
   )
 }
 
