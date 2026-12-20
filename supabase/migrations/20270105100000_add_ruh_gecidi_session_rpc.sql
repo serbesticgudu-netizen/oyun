@@ -1,4 +1,4 @@
-begin isolation level repeatable read;
+begin;
 
 -- Capacity checks must observe assignments committed before the event lock.
 create or replace function public.bulusma_kapasite_koru()
