@@ -1,6 +1,10 @@
 
 'use client'
 
+import Image from 'next/image'
+import { useState, useRef } from 'react'
+import CompassDiagram from '../CompassDiagram'
+
 import {
   archetypes,
   archetypeIds,
@@ -153,12 +157,14 @@ function ArchetypeMirror({
               key={id}
             >
 
-              <span
-                className="ritual-choice-symbol"
-                aria-hidden="true"
-              >
-                ◇
-              </span>
+              <Image
+                src={`/theia/ui/identity-atlas/archetype-${id}-640w.webp`}
+                alt=""
+                width={640}
+                height={640}
+                sizes="180px"
+                className="ritual-mirror-bust"
+              />
 
               <h3>{archetypes[id][0]}</h3>
 
@@ -248,6 +254,7 @@ function ArchetypeMirror({
           Son karar sana aittir.
         </p>
 
+        <div className="ritual-mirror-role-grid">
         {archetypeRoles.map(role => {
 
           const selected = identity[role.key]
@@ -262,8 +269,19 @@ function ArchetypeMirror({
               key={role.key}
             >
 
-              <span>{role.title}</span>
-
+              <span className="ritual-role-title">{role.title}</span>
+              <span className="ritual-role-portrait" aria-hidden="true">
+                {selected ? (
+                  <Image
+                    src={`/theia/ui/identity-atlas/archetype-${selected}-256w.webp`}
+                    alt=""
+                    width={256}
+                    height={256}
+                    sizes="180px"
+                    className="ritual-mirror-bust"
+                  />
+                ) : <span>◇</span>}
+              </span>
               <small>{role.description}</small>
 
               <select
@@ -313,6 +331,7 @@ function ArchetypeMirror({
             </label>
           )
         })}
+        </div>
 
       </div>
 
@@ -365,22 +384,14 @@ function ElementMirror({
 
             <div className="ritual-element-heading">
 
-              <span
-                className="ritual-element-symbol"
-                aria-hidden="true"
-              >
-                {
-                  {
-                    gaia: '◇',
-                    hydor: '≈',
-                    aer: '≋',
-                    pyr: '△',
-                    phos: '☉',
-                    skia: '☾',
-                    aither: '✧',
-                  }[id]
-                }
-              </span>
+              <Image
+                src={`/theia/ui/identity-atlas/element-${id}-256w.webp`}
+                alt=""
+                width={256}
+                height={256}
+                sizes="80px"
+                className="ritual-mirror-element"
+              />
 
               <div>
 
@@ -520,6 +531,15 @@ function CompassMirror({
       </header>
 
 
+      <div className="ritual-mirror-compass-layout">
+      <aside className="ritual-mirror-compass-preview">
+        <h3>Benimsediğin yönelimler</h3>
+        <CompassDiagram values={identity.compass} />
+        <p className="ritual-caption">
+          {identity.compass.filter(value => value !== null).length}/7 yönelim belirlendi.
+          Belirlenmemiş yönelimler çizimde nokta olarak gösterilmez.
+        </p>
+      </aside>
       <div className="ritual-compass-editor">
 
         {compassAxisIds.map((axis, index) => {
@@ -655,6 +675,7 @@ function CompassMirror({
 
       </div>
 
+      </div>
     </section>
   )
 }
@@ -665,6 +686,15 @@ function CompassMirror({
 export default function RitualMirror(
   props: Props,
 ) {
+
+  const [scene, setScene] = useState(0)
+  const navigationRef = useRef<HTMLDivElement>(null)
+  const scenes = ['Arketipler', 'Kozmik Unsurlar', 'Varoluş Pusulası']
+  function moveTo(index: number) {
+    setScene(index)
+    navigationRef.current?.scrollIntoView({ block: 'nearest' })
+    navigationRef.current?.querySelector<HTMLButtonElement>(`button[data-scene="${index}"]`)?.focus({ preventScroll: true })
+  }
 
   if (
     !props.draft.reflection ||
@@ -703,11 +733,36 @@ export default function RitualMirror(
       </div>
 
 
-      <ArchetypeMirror {...props} />
+      <div ref={navigationRef} className="ritual-mirror-tabs" role="group" aria-label="Ayna bölümleri">
+        {scenes.map((title, index) => (
+          <button
+            type="button"
+            key={title}
+            data-scene={index}
+            aria-pressed={scene === index}
+            onClick={() => setScene(index)}
+          >
+            <span aria-hidden="true">{['Ⅰ', 'Ⅱ', 'Ⅲ'][index]}</span>
+            {title}
+          </button>
+        ))}
+      </div>
 
-      <ElementMirror {...props} />
+      <div className="ritual-mirror-scene" key={scene}>
+        {scene === 0 && <ArchetypeMirror {...props} />}
+        {scene === 1 && <ElementMirror {...props} />}
+        {scene === 2 && <CompassMirror {...props} />}
+      </div>
 
-      <CompassMirror {...props} />
+      <div className="ritual-mirror-navigation">
+        <button type="button" className="ritual-button" disabled={scene === 0} onClick={() => moveTo(scene - 1)}>
+          Önceki yansıma
+        </button>
+        <span className="ritual-caption">{scene + 1} / {scenes.length}</span>
+        <button type="button" className="ritual-button" disabled={scene === 2} onClick={() => moveTo(scene + 1)}>
+          Sonraki yansıma
+        </button>
+      </div>
 
 
       <aside className="ritual-notice">

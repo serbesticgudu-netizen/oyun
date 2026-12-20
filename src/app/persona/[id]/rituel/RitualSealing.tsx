@@ -60,7 +60,11 @@ export default function RitualSealing({ draft, accountId, busy, onChange, onSave
       {result && result.status !== 'ready' && <p role="alert" className="ritual-error">{result.message}</p>}
       <button type="button" className="ritual-button" disabled={busy || loading} onClick={refresh}>Güncel Atlası yeniden oku</button>
       {comparison && snapshot && <>
-        <p className="ritual-caption">Atlas revizyonu: {comparison.revision}</p>
+        <div className="ritual-sealing-overview">
+          <div><span className="ritual-caption">Atlas revizyonu</span><strong>{comparison.revision}</strong></div>
+          <div><span className="ritual-caption">Benimsediğin bileşenler</span><strong>{count} / 3</strong></div>
+          <div><span className="ritual-caption">Onaylanan değişiklikler</span><strong>{comparison.approvedChanges}</strong></div>
+        </div>
         {comparison.stale && <aside className="ritual-privacy-note" role="alert">
           <h3>Atlasın değişmiş.</h3>
           <p>Aşağıdaki güncel farkları incele. Yeni revizyonu kabul ettiğinde önceki aktarım onayların sıfırlanacak; ritüel seçimlerin korunacak.</p>
@@ -71,10 +75,23 @@ export default function RitualSealing({ draft, accountId, busy, onChange, onSave
             <dl className="ritual-identity-summary">
               {section.rows.map(row => <div key={row.id}>
                 <dt>{row.label}</dt>
-                <dd>Mevcut: {row.before}<br />Önerilen: {row.after}
-                  {row.change === 'removed' && <strong> · Kaldırılacak</strong>}
-                  {row.change === 'unchanged' && <small> · Değişmedi</small>}
-                  {row.becomesPrivate && <small> · Paylaşım kapanacak</small>}
+                <dd className="ritual-comparison-values" data-change={row.change}>
+                  <div className="ritual-comparison-before">
+                    <span className="ritual-caption">Mevcut</span>
+                    <span>{row.before}</span>
+                  </div>
+                  <span className="ritual-comparison-arrow" aria-hidden="true">→</span>
+                  <div className="ritual-comparison-after">
+                    <span className="ritual-caption">Ritüel önerisi</span>
+                    <span>{row.after}</span>
+                  </div>
+                  {(row.change === 'removed' || row.change === 'unchanged' || row.becomesPrivate) && (
+                    <div className="ritual-comparison-notes">
+                      {row.change === 'removed' && <strong>Kaldırılacak</strong>}
+                      {row.change === 'unchanged' && <small>Değişmedi</small>}
+                      {row.becomesPrivate && <small>Paylaşım kapanacak</small>}
+                    </div>
+                  )}
                 </dd>
               </div>)}
             </dl>
