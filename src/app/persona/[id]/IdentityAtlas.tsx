@@ -12,6 +12,7 @@ import AtlasResonance from './AtlasResonance'
 import AtlasCompass from './AtlasCompass'
 import CompassOverview from './CompassOverview'
 import AtlasSeal from './AtlasSeal'
+import AtlasEvolution from './AtlasEvolution'
 import SealOverview from './SealOverview'
 import { AtlasGallery, AtlasPanel } from './AtlasGalleries'
 import { createClient } from '@/lib/supabase'
@@ -242,9 +243,20 @@ export default function IdentityAtlas({ id }: { id: string | null }) {
               <AtlasResonance key={section} id={atlas.persona_id} section={section} onDirty={onDirty} onSaved={() => setRequest(value => value + 1)} />
               <AtlasGallery kind={section === 'arketipler' ? 'archetype' : 'element'} />
             </AtlasPanel>}
-            {section === 'evrim' && <AtlasPanel title="Kimlik Evrimi" icon="arsiv">
-              <p className="atlas-caption">Kimlik evrimi bu aşamada gösterilmiyor.</p>
-            </AtlasPanel>}
+{section === 'evrim' && (
+  <AtlasPanel title="Kimlik Evrimi" icon="arsiv">
+    {atlas.sahip ? (
+      <AtlasEvolution
+        key={`${atlas.persona_id}:${request}`}
+        id={atlas.persona_id}
+      />
+    ) : (
+      <p className="atlas-caption">
+        Kimlik Kroniği henüz paylaşılmıyor.
+      </p>
+    )}
+  </AtlasPanel>
+)}
           </div>
         </article>
       </>}

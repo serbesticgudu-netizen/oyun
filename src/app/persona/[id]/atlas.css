@@ -1180,3 +1180,50 @@
   height: 22px;
   flex-shrink: 0;
 }
+/* Kimlik Evrimi — Varoluşun İzleri */
+
+.atlas-evolution-history {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.atlas-evolution-timeline {
+  display: grid;
+  gap: 12px;
+}
+
+.atlas-evolution-revision {
+  padding: 16px;
+  border: 1px solid rgba(176, 125, 73, 0.3);
+  background: rgba(15, 20, 25, 0.35);
+  border-radius: 6px;
+}
+
+.atlas-evolution-revision summary {
+  cursor: pointer;
+  color: #d9b36a;
+  line-height: 1.6;
+}
+
+.atlas-evolution-revision[open] summary {
+  margin-bottom: 16px;
+}
+
+.atlas-evolution-changes {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+
+.atlas-evolution-changes > div {
+  padding: 12px 0;
+  border-top: 1px solid rgba(176, 125, 73, 0.15);
+}
+
+.atlas-evolution-changes p {
+  margin: 6px 0;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
