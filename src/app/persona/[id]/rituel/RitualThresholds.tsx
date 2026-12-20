@@ -372,16 +372,22 @@ function EncountersThreshold({
               className="ritual-selection-group ritual-encounter"
             >
 
-              <p className="ritual-eyebrow">
-                Karşılaşma {index + 1}/
-                {ritualEncounterOrder.length}
-              </p>
-
-              <SelectionHeading
-                title={encounter.title}
-                description={encounter.description}
-                completed={selected !== undefined}
-              />
+              <div className="ritual-encounter-hero">
+                <Image
+                  src={`/theia/identity-ritual/encounters/${encounterId}.webp`}
+                  alt=""
+                  fill
+                  sizes="(max-width: 700px) 100vw, 1400px"
+                />
+                <div className="ritual-encounter-story">
+                  <p className="ritual-eyebrow">Karşılaşma {index + 1}/{ritualEncounterOrder.length}</p>
+                  <SelectionHeading
+                    title={encounter.title}
+                    description={encounter.description}
+                    completed={selected !== undefined}
+                  />
+                </div>
+              </div>
 
               <div className="ritual-choice-grid ritual-encounter-grid">
 
