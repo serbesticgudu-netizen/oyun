@@ -425,6 +425,15 @@ function EncountersThreshold({
 
 
 // V — Paths
+const pathVisuals = {
+  insight: ['reason', 'intuition'],
+  sovereignty: ['order', 'freedom'],
+  belonging: ['individuality', 'community'],
+  continuity: ['preservation', 'transformation'],
+  volition: ['contemplation', 'action'],
+  manifestation: ['visibility', 'privacy'],
+  truth: ['matter', 'transcendence'],
+} as const
 
 function PathsThreshold({
   draft,
@@ -466,40 +475,37 @@ function PathsThreshold({
             />
 
 
-            <div className="ritual-path-poles">
+<div className="ritual-path-poles">
 
-              <div className="ritual-path-pole">
+  <div className="ritual-path-pole">
+    <div className="ritual-path-art">
+      <Image
+        src={`/theia/identity-ritual/compass/compass-${pathVisuals[axis][0]}.webp`}
+        alt=""
+        fill
+        sizes="(max-width: 700px) 45vw, 600px"
+      />
+    </div>
 
-                <span
-                  className="ritual-choice-symbol"
-                  aria-hidden="true"
-                >
-                  ◇
-                </span>
+    <h3>{content.first}</h3>
+    <p>{content.firstDescription}</p>
+  </div>
 
-                <h3>{content.first}</h3>
+  <div className="ritual-path-pole">
+    <div className="ritual-path-art">
+      <Image
+        src={`/theia/identity-ritual/compass/compass-${pathVisuals[axis][1]}.webp`}
+        alt=""
+        fill
+        sizes="(max-width: 700px) 45vw, 600px"
+      />
+    </div>
 
-                <p>{content.firstDescription}</p>
+    <h3>{content.second}</h3>
+    <p>{content.secondDescription}</p>
+  </div>
 
-              </div>
-
-
-              <div className="ritual-path-pole">
-
-                <span
-                  className="ritual-choice-symbol"
-                  aria-hidden="true"
-                >
-                  ✧
-                </span>
-
-                <h3>{content.second}</h3>
-
-                <p>{content.secondDescription}</p>
-
-              </div>
-
-            </div>
+</div>
 
 
             <div
