@@ -1341,3 +1341,47 @@ button[data-selected="true"]
 @media(max-width:1000px) { .ritual-object-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @media(max-width:700px) { .ritual-object-grid,.ritual-realm-grid,.ritual-calling-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .ritual-calling-grid .ritual-choice-card { min-height:180px; } .ritual-scene-controls .ritual-button { padding:8px; } }
 @media(prefers-reduced-motion:reduce) { .ritual-scene-frame { animation:none; } }
+
+/* D.1.7.3 — cinematic composition */
+.ritual-main:has(.ritual-experience) { width:min(1520px,calc(100% - 48px)); padding-block:14px 20px; }
+.ritual-experience { gap:12px; }
+.ritual-step-navigation button { min-height:44px; padding:4px 8px; flex-direction:row; gap:8px; }
+.ritual-step-navigation span { font-size:17px; }
+.ritual-threshold-heading { padding:0 0 4px; }
+.ritual-threshold-heading h1 { font-size:clamp(28px,3vw,38px); }
+.ritual-threshold-heading p { margin-top:4px; max-width:1000px; }
+.ritual-scene-sequence { gap:8px; }
+.ritual-scene-nav button { min-height:32px; }
+.ritual-selection-group { padding:12px 18px; }
+.ritual-selection-heading { gap:3px; margin-bottom:10px; }
+.ritual-selection-heading h2 { font-size:26px; }
+.ritual-footer { padding:10px 0; gap:8px; }
+.ritual-calling-grid .ritual-choice-card { padding:0 0 14px; overflow:hidden; justify-content:flex-start; gap:8px; }
+.ritual-calling-grid .ritual-choice-art { aspect-ratio:1; max-height:clamp(180px,34vh,360px); }
+.ritual-calling-grid .ritual-choice-art img { object-fit:contain; }
+.ritual-calling-grid .ritual-choice-description { padding-inline:14px; font-size:14px; }
+.ritual-choice-mark { position:absolute; top:8px; right:8px; background:#15191e; padding:3px 7px; border:1px solid var(--r-gold); }
+.ritual-treasury { background:radial-gradient(ellipse at top,#54412b55,transparent 75%),#15191e; }
+.ritual-treasury .ritual-object-grid .ritual-choice-card { background:radial-gradient(ellipse at 50% 30%,#70543b55,transparent 75%),linear-gradient(90deg,#13171b,#25282b,#13171b); padding:6px 8px 10px; border-radius:48% 48% 4px 4px / 22% 22% 4px 4px; }
+.ritual-treasury .ritual-choice-art { aspect-ratio:auto; height:clamp(80px,15vh,150px); border-bottom:5px ridge #796044; }
+.ritual-treasury .ritual-choice-title { font-size:16px; }
+.ritual-treasury-detail { text-align:center; padding:8px; color:var(--r-marble); font-size:14px; min-height:38px; }
+.ritual-realm-hero { position:relative; min-height:clamp(220px,32vh,400px); overflow:hidden; border:1px solid var(--r-border); background:#15191e; display:flex; align-items:flex-end; }
+.ritual-realm-hero > img { object-fit:cover; object-position:center; }
+.ritual-realm-story { position:relative; width:100%; padding:28px 20px 14px; background:linear-gradient(transparent,#101419ee 45%); display:grid; gap:5px; justify-items:start; }
+.ritual-realm-story h3 { font-size:30px; }
+.ritual-realm-story p { max-width:850px; font-size:14px; }
+.ritual-realm-strip { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:7px; margin-top:8px; }
+.ritual-realm-strip button { min-width:0; padding:4px; border:1px solid var(--r-border); background:#171b20; color:var(--r-marble); font-size:12px; line-height:1.3; }
+.ritual-realm-strip button[aria-pressed=true] { border-color:var(--r-gold); }
+.ritual-realm-strip button[data-selected=true] { box-shadow:inset 0 -3px var(--r-gold); }
+.ritual-realm-thumb { display:block; position:relative; aspect-ratio:2.4; margin-bottom:4px; }
+.ritual-realm-thumb img { object-fit:cover; }
+@media(max-width:700px) {
+ .ritual-main:has(.ritual-experience) { width:calc(100% - 24px); }
+ .ritual-step-navigation button { flex-direction:column; }
+ .ritual-selection-group { padding:10px; }
+ .ritual-realm-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .ritual-realm-story { padding:24px 12px 12px; }
+ .ritual-calling-grid .ritual-choice-art { max-height:none; }
+}

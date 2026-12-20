@@ -52,6 +52,7 @@ type ChoiceCardProps = {
   onSelect: () => void
   symbol?: string
   image?: string
+  compact?: boolean
 }
 
 
@@ -62,6 +63,7 @@ function ChoiceCard({
   onSelect,
   symbol,
   image,
+  compact = false,
 }: ChoiceCardProps) {
 
   const [failed, setFailed] = useState(false)
@@ -90,9 +92,9 @@ function ChoiceCard({
         {content.title}
       </span>
 
-      <span className="ritual-choice-description">
+      {!compact && <span className="ritual-choice-description">
         {content.description}
-      </span>
+      </span>}
 
       {selected && (
         <span className="ritual-choice-mark">
@@ -180,6 +182,7 @@ function CallingThreshold({
           key={calling.family}
           content={calling}
           symbol={symbols[calling.family]}
+          image={`/theia/identity-ritual/calls/call-${calling.family}.webp`}
           selected={
             draft.answers.calling ===
             calling.family
@@ -223,7 +226,7 @@ function ObjectsThreshold({
 
         return (
           <section
-            className="ritual-selection-group"
+            className="ritual-selection-group ritual-treasury"
             key={slot}
           >
 
@@ -243,6 +246,7 @@ function ObjectsThreshold({
                 <ChoiceCard
                   key={object.id}
                   content={object}
+                  compact
                   image={`/theia/identity-ritual/artifacts/${object.id}.webp`}
                   symbol="◇"
                   selected={
@@ -269,6 +273,9 @@ function ObjectsThreshold({
 
             </div>
 
+            <div className="ritual-treasury-detail" aria-live="polite">
+              {selected ? ritualObjects.find(object => object.id === selected)?.description : "Bir nesne seç; anlamı burada belirecek."}
+            </div>
             {selected && (
               <button
                 type="button"
@@ -309,71 +316,34 @@ const realmSymbols = {
 }
 
 
-function RealmsThreshold({
-  draft,
-  onChange,
-}: Props) {
-
+function RealmScene({ draft, onChange, context }: Props & { context: typeof realmContexts[number] }) {
+  const selected = draft.answers.realms[context]
+  const [preview, setPreview] = useState(selected ?? ritualRealms[0].id)
+  const realm = ritualRealms.find(item => item.id === preview) ?? ritualRealms[0]
   return (
-    <SceneSequence completed={realmContexts.map(context => draft.answers.realms[context] !== undefined)}>
-
-      {realmContexts.map(context => (
-
-        <section
-          className="ritual-selection-group"
-          key={context}
-        >
-
-          <SelectionHeading
-            title={
-              ritualRealmPrompts[context].title
-            }
-            description={
-              ritualRealmPrompts[context]
-                .description
-            }
-            completed={
-              draft.answers.realms[context]
-                !== undefined
-            }
-          />
-
-          <div className="ritual-choice-grid ritual-realm-grid">
-
-            {ritualRealms.map(realm => (
-
-              <ChoiceCard
-                key={realm.id}
-                content={realm}
-                image={`/theia/identity-ritual/realms/realm-${realm.id}.webp`}
-                symbol={realmSymbols[realm.id]}
-                selected={
-                  draft.answers.realms[context]
-                    === realm.id
-                }
-                onSelect={() =>
-                  onChange(current =>
-                    chooseRealm(
-                      current,
-                      context,
-                      realm.id,
-                    )
-                  )
-                }
-              />
-
-            ))}
-
-          </div>
-
-        </section>
-
-      ))}
-
-
-
-    </SceneSequence>
+    <section className="ritual-selection-group ritual-realm-explorer">
+      <SelectionHeading title={ritualRealmPrompts[context].title} description={ritualRealmPrompts[context].description} completed={selected !== undefined} />
+      <div className="ritual-realm-hero">
+        <Image src={`/theia/identity-ritual/realms/realm-${realm.id}.webp`} alt="" fill sizes="(max-width: 700px) 95vw, 1400px" />
+        <div className="ritual-realm-story" aria-live="polite">
+          <h3>{realm.title}</h3><p>{realm.description}</p>
+          <button type="button" className="ritual-button primary" aria-pressed={selected === realm.id} onClick={() => onChange(current => chooseRealm(current, context, realm.id))}>{selected === realm.id ? 'Bu diyar seçildi' : 'Bu diyarı seç'}</button>
+        </div>
+      </div>
+      <div className="ritual-realm-strip" aria-label="Diyarları keşfet">
+        {ritualRealms.map(item => <button key={item.id} type="button" aria-pressed={preview === item.id} data-selected={selected === item.id} onClick={() => setPreview(item.id)}>
+          <span className="ritual-realm-thumb"><Image src={`/theia/identity-ritual/realms/realm-${item.id}.webp`} alt="" fill sizes="180px" /></span>
+          <span>{realmSymbols[item.id]} {item.title}{selected === item.id ? ' ✓' : ''}</span>
+        </button>)}
+      </div>
+    </section>
   )
+}
+
+function RealmsThreshold({ draft, onChange }: Props) {
+  return <SceneSequence completed={realmContexts.map(context => draft.answers.realms[context] !== undefined)}>
+    {realmContexts.map(context => <RealmScene key={context} context={context} draft={draft} onChange={onChange} />)}
+  </SceneSequence>
 }
 
 
