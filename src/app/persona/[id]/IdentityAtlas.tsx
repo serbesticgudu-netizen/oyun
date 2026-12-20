@@ -13,6 +13,7 @@ import AtlasCompass from './AtlasCompass'
 import CompassOverview from './CompassOverview'
 import AtlasSeal from './AtlasSeal'
 import AtlasEvolution from './AtlasEvolution'
+import AtlasChronicle from './AtlasChronicle'
 import SealOverview from './SealOverview'
 import { AtlasGallery, AtlasPanel } from './AtlasGalleries'
 import { createClient } from '@/lib/supabase'
@@ -60,12 +61,15 @@ function CoreIdentity({ atlas }: { atlas: Atlas }) {
 
 export default function IdentityAtlas({ id }: { id: string | null }) {
   const [atlas, setAtlas] = useState<Atlas | null>(null)
-  const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error' | 'login'>('loading')
+  const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error' | 'login' | 'session'>('loading')
   const [request, setRequest] = useState(0)
   const [editing, setEditing] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [section, setSection] = useState<AtlasSection>('genel-bakis')
   const [identityPortrait, setIdentityPortrait] = useState<string | null>(null)
+  const [accountId, setAccountId] = useState<string | null>(null)
+  const boundAccount = useRef<string | null>(null)
+  const sessionInvalid = useRef(false)
   const sectionHeading = useRef<HTMLHeadingElement>(null)
 
   const onDirty = useCallback((value: boolean) => setDirty(value), [])
@@ -87,35 +91,73 @@ export default function IdentityAtlas({ id }: { id: string | null }) {
   }
 
   function openSection(next: AtlasSection) {
-    setSection(next)
+  if (next === section) return
+
+  if (
+    dirty &&
+    !window.confirm(
+      'Kaydedilmemiş değişikliklerin var. Bu bölümden ayrılmak istediğine emin misin?'
+    )
+  ) {
+    return
+  }
+
+  setSection(next)
     requestAnimationFrame(() => sectionHeading.current?.focus())
   }
 
   useEffect(() => {
     let active = true
+    const supabase = createClient()
+
+    function invalidate() {
+      if (!active) return
+      sessionInvalid.current = true
+      setAtlas(null)
+      setIdentityPortrait(null)
+      setAccountId(null)
+      setEditing(false)
+      setDirty(false)
+      setStatus('session')
+    }
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT' || (boundAccount.current !== null && session?.user.id !== boundAccount.current)) {
+        invalidate()
+      }
+    })
+
     async function load() {
+      if (sessionInvalid.current) return
       if (!id) { setStatus('missing'); return }
-      const supabase = createClient()
       try {
         const { data: { user }, error: authError } = await supabase.auth.getUser()
-        if (!active) return
-        if (!user) { setStatus(authError && authError.status !== 401 && authError.name !== 'AuthSessionMissingError' ? 'error' : 'login'); return }
+        if (!active || sessionInvalid.current) return
+        if (boundAccount.current && (authError || user?.id !== boundAccount.current)) { invalidate(); return }
+        if (!user || authError) { setStatus(authError && authError.status !== 401 && authError.name !== 'AuthSessionMissingError' ? 'error' : 'login'); return }
+        boundAccount.current = user.id
         const { data, error } = await supabase.rpc('persona_atlas_oku', { hedef: id })
           .maybeSingle().overrideTypes<Atlas, { merge: false }>()
-        if (!active) return
-        setAtlas(data)
-        setStatus(error ? 'error' : data ? 'ready' : 'missing')
+        if (!active || sessionInvalid.current) return
+        let portrait: string | null = null
         if (!error && data) {
           const { data: identity } = await supabase.from('karakterler')
             .select('kimlik_portresi_url').eq('id', data.persona_id).maybeSingle()
-          if (active) setIdentityPortrait(identity?.kimlik_portresi_url ?? null)
+          portrait = identity?.kimlik_portresi_url ?? null
         }
+        const { data: verified, error: verifyError } = await supabase.auth.getUser()
+        if (!active || sessionInvalid.current) return
+        if (verifyError || verified.user?.id !== user.id) { invalidate(); return }
+        setAtlas(error ? null : data)
+        setIdentityPortrait(portrait)
+        setAccountId(user.id)
+        setStatus(error ? 'error' : data ? 'ready' : 'missing')
       } catch {
-        if (active) setStatus('error')
+        if (active && !sessionInvalid.current) setStatus('error')
       }
     }
     void load()
-    return () => { active = false }
+    return () => { active = false; subscription.unsubscribe() }
   }, [id, request])
 
   function reload() {
@@ -134,7 +176,8 @@ export default function IdentityAtlas({ id }: { id: string | null }) {
       {status === 'login' && <p>Kimlik Atlası’nı görmek için <Link href="/giris">giriş yap</Link>.</p>}
       {status === 'missing' && <p>Kimlik Atlası bulunamadı veya erişime açık değil.</p>}
       {status === 'error' && <div><p role="alert">Kimlik Atlası yüklenemedi.</p><TheiaButton onClick={reload}>Tekrar dene</TheiaButton></div>}
-      {status === 'ready' && atlas && <>
+      {status === 'session' && <p role="alert">Oturum değişti. Atlas’ı yeniden açmak için <Link href="/giris">giriş yap</Link> veya sayfayı yenile.</p>}
+      {status === 'ready' && atlas && accountId && <>
         <aside className="atlas-rail">
           <div className="atlas-rail-identity">
             <div className="atlas-medallion">
@@ -245,16 +288,20 @@ export default function IdentityAtlas({ id }: { id: string | null }) {
             </AtlasPanel>}
 {section === 'evrim' && (
   <AtlasPanel title="Kimlik Evrimi" icon="arsiv">
-    {atlas.sahip ? (
+    {atlas.sahip && (
       <AtlasEvolution
         key={`${atlas.persona_id}:${request}`}
         id={atlas.persona_id}
       />
-    ) : (
-      <p className="atlas-caption">
-        Kimlik Kroniği henüz paylaşılmıyor.
-      </p>
     )}
+
+<AtlasChronicle
+  key={`${atlas.persona_id}:${request}:${atlas.sahip}`}
+  id={atlas.persona_id}
+  owner={atlas.sahip}
+  expectedAccount={accountId}
+  onDirtyChange={onDirty}
+/>
   </AtlasPanel>
 )}
           </div>

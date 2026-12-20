@@ -1227,3 +1227,121 @@
   line-height: 1.6;
   white-space: pre-wrap;
 }
+/* Kimlik Evrimi — Kimlik Kroniği */
+
+.atlas-chronicle {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(176, 125, 73, 0.35);
+}
+
+.atlas-chronicle h3,
+.atlas-chronicle h4 {
+  color: #d9b36a;
+  overflow-wrap: anywhere;
+}
+
+.atlas-chronicle-list {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.atlas-chronicle-entry,
+.atlas-chronicle-form {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid rgba(176, 125, 73, 0.3);
+  border-radius: 6px;
+  background: rgba(15, 20, 25, 0.45);
+}
+
+.atlas-chronicle-narrative {
+  color: #e8d7b8;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.atlas-chronicle-form label {
+  display: grid;
+  gap: 8px;
+  color: #e8d7b8;
+  font-size: 14px;
+}
+
+.atlas-chronicle-form input:not([type="checkbox"]),
+.atlas-chronicle-form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  color: #f4e6ca;
+  background: rgba(15, 20, 25, 0.8);
+  border: 1px solid rgba(176, 125, 73, 0.4);
+  border-radius: 4px;
+  font: inherit;
+  color-scheme: dark;
+}
+
+.atlas-chronicle-form textarea {
+  resize: vertical;
+  min-height: 180px;
+  line-height: 1.7;
+}
+
+.atlas-chronicle-form input:focus,
+.atlas-chronicle-form textarea:focus {
+  outline: 1px solid #d9b36a;
+  border-color: #d9b36a;
+}
+
+.atlas-chronicle-form .atlas-chronicle-sharing {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.atlas-chronicle-sharing input {
+  accent-color: #b07d49;
+  width: 16px;
+  height: 16px;
+}
+
+.atlas-chronicle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.atlas-chronicle button {
+  width: fit-content;
+  padding: 9px 16px;
+  border: 1px solid rgba(176, 125, 73, 0.5);
+  border-radius: 4px;
+  background: rgba(176, 125, 73, 0.08);
+  color: #d9b36a;
+  cursor: pointer;
+  transition: background 160ms, border-color 160ms;
+}
+
+.atlas-chronicle button:hover:not(:disabled) {
+  background: rgba(176, 125, 73, 0.2);
+  border-color: #d9b36a;
+}
+
+.atlas-chronicle button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .atlas-chronicle-entry,
+  .atlas-chronicle-form {
+    padding: 14px;
+  }
+}
