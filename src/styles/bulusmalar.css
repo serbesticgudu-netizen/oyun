@@ -1,0 +1,36 @@
+/* Buluşmalar: Portal V2 görsel sistemi, bağımsız sayfa akışı. */
+.theia-portal.theia-bulusmalar { height:auto; min-height:100dvh; display:block; }
+.bulusma-icerik { max-width:1500px; margin:auto; padding:clamp(1rem,3vw,3rem); }
+.bulusma-baslik { padding:clamp(1.5rem,4vw,3rem); text-align:center; border:1px solid var(--theia-bronz); background:linear-gradient(90deg,#10171deb,#30271ad9,#10171deb),var(--theia-fresco) center/cover; margin-bottom:1.2rem; }
+.bulusma-baslik p { color:var(--theia-altin); font: .75rem var(--theia-font-ui); letter-spacing:.2em; }
+.bulusma-baslik h1 { font:600 clamp(2.5rem,5vw,4rem)/1.2 var(--theia-font-display); margin:.4rem 0; }
+.bulusma-duzen { display:grid; grid-template-columns:minmax(260px, .85fr) minmax(0,2fr); gap:1rem; align-items:start; }
+.bulusma-turler,.bulusma-liste { border:1px solid var(--theia-bronz); background:var(--theia-stone-dark); padding:1rem; min-width:0; }
+.bulusma-turler { display:grid; gap:.65rem; }
+.bulusma-turler h2,.bulusma-kart h2 { font:600 1.6rem var(--theia-font-display); }
+.bulusma-tur-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+.bulusma-tur-grid button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.4rem; padding:.65rem .35rem; min-height:92px; border:1px solid var(--theia-border); background:var(--theia-stone-dark); font:.82rem var(--theia-font-ui); }
+.bulusma-tur-grid button:last-child { grid-column:1/-1; }
+.bulusma-tur-grid button span { color:var(--theia-altin); font-size:1.6rem; }
+.theia-bulusmalar button[aria-pressed=true] { background:var(--theia-active-tablet); border-color:var(--theia-altin); box-shadow:inset 0 -2px var(--theia-altin); }
+.bulusma-filtre { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
+.bulusma-kartlar { display:grid; gap:.8rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); }
+.bulusma-kart { display:grid; align-content:start; gap:.65rem; border:1px solid var(--theia-border); padding:1rem; background:var(--theia-stone-dark); }
+.bulusma-kart-ust { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem; color:var(--theia-altin); font:.8rem var(--theia-font-ui); }
+.bulusma-kart p { white-space:pre-wrap; overflow-wrap:anywhere; }
+.bulusma-kart time { color:var(--theia-altin); }
+.bulusma-kart a { justify-self:start; }
+@media(max-width:760px) { .bulusma-duzen { grid-template-columns:1fr; } .bulusma-filtre button { flex:1 1 40%; } }
+
+/* E.3.2.1: dark-surface contrast and compact layout. */
+.theia-bulusmalar .bulusma-icerik { padding:clamp(.85rem,2vw,1.75rem); }
+.theia-bulusmalar .bulusma-baslik { padding:clamp(1rem,2vw,1.75rem); margin-bottom:.85rem; }
+.theia-bulusmalar .bulusma-baslik h1 { font-size:clamp(2rem,4vw,3.2rem); }
+.theia-bulusmalar .bulusma-turler { gap:.45rem; }
+.theia-bulusmalar .bulusma-tur-grid button { min-height:68px; padding:.4rem .3rem; gap:.15rem; color:var(--theia-parsomen); }
+.theia-bulusmalar .bulusma-tur-grid button span { font-size:1.8rem; line-height:1.1; }
+.theia-portal-v2.theia-bulusmalar :is(.bulusma-turler,.bulusma-liste) .theia-button { color:var(--theia-parsomen); background:var(--theia-stone-dark); border-color:var(--theia-bronz); }
+.theia-portal-v2.theia-bulusmalar :is(.bulusma-turler,.bulusma-liste) button[aria-pressed=true] { color:#fff2d2; background:linear-gradient(#362719b8,#20170fee),var(--theia-active-tablet); border-color:var(--theia-altin); box-shadow:inset 0 -2px var(--theia-altin); }
+.theia-portal-v2.theia-bulusmalar .bulusma-liste .theia-empty-state { color:var(--theia-text-muted); text-align:center; padding:2.5rem 1rem; border:1px solid #87613d66; margin:0; }
+.theia-bulusmalar .bulusma-tur-grid button:hover { border-color:var(--theia-altin); }
+.theia-bulusmalar .bulusma-turler .theia-header-link { min-height:34px; }

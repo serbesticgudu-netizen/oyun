@@ -1,0 +1,12 @@
+/* E.3.5.4 — shared event artwork */
+.bulusma-gorsel { display:block; width:100%; object-fit:cover; object-position:center; }
+.bulusma-gorsel-kart { aspect-ratio:16/9; border:1px solid #87613d; }
+.bulusma-kart:has(> .bulusma-gorsel-kart) { grid-template-columns:minmax(0, 1fr) minmax(0, 1.4fr); align-items:start; }
+.bulusma-kart > .bulusma-kart-icerik { display:grid; gap:.65rem; min-width:0; }
+.bulusma-kartlar:has(.bulusma-gorsel-kart) { grid-template-columns:1fr; }
+.bulusma-detay .bulusma-baslik { position:relative; isolation:isolate; overflow:hidden; }
+.bulusma-detay .bulusma-baslik:has(> .bulusma-gorsel-banner) { min-height:clamp(180px,24vw,340px); display:grid; align-content:center; }
+.bulusma-gorsel-banner { position:absolute; inset:0; height:100%; z-index:-2; }
+.bulusma-detay .bulusma-baslik:has(> .bulusma-gorsel-banner)::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#10171dc9,#10171d70,#10171dc9); z-index:-1; }
+.bulusma-gorsel-onizleme { aspect-ratio:16/9; max-width:480px; border:1px solid #87613d; }
+@media(max-width:760px) { .bulusma-kart:has(> .bulusma-gorsel-kart) { grid-template-columns:1fr; } }

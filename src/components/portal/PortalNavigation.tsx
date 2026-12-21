@@ -7,14 +7,16 @@ const destinations = [
   { href: '/portal', label: 'Portal', icon: 'portal' },
   { href: '/harita', label: 'Harita', icon: 'harita' },
   { href: '/arsiv/tabletler', label: 'Tabletler', icon: 'kadim-tabletler' },
+  { href: '/bulusmalar', label: 'Buluşmalar', icon: 'bulusmalar' },
   { href: '/gorevler', label: 'Görevler', icon: 'gorevler' },
   { href: '/oyun-arkadaslari', label: 'Topluluk', icon: 'oyun-arkadaslari' },
   { href: '/magaza', label: 'Pazar', icon: 'pazar' },
 ]
 
-export function PortalHeader({ visitor, unread, account, onLogout, activePortal = true }: {
+export function PortalHeader({ visitor, unread, account, onLogout, activePortal = true, activeBulusmalar = false }: {
   visitor: boolean
   activePortal?: boolean
+  activeBulusmalar?: boolean
   unread: number
   account?: React.ReactNode
   onLogout: () => void
@@ -37,7 +39,7 @@ export function PortalHeader({ visitor, unread, account, onLogout, activePortal 
       </div>
       <nav aria-label="Ana navigasyon" className="theia-top-nav">
         {destinations.map(({ href, label }) => (
-          <TheiaNavigationItem key={href} href={href} current={activePortal && href === '/portal' ? (visitor ? 'location' : 'page') : undefined}>
+          <TheiaNavigationItem key={href} href={href} current={activeBulusmalar && href === '/bulusmalar' ? 'location' : activePortal && href === '/portal' ? (visitor ? 'location' : 'page') : undefined}>
             {label}
           </TheiaNavigationItem>
         ))}

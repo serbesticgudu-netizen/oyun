@@ -1,0 +1,10 @@
+/* E.3.3: işlevsel detay düzeni; görsel varlıklar sonraki aşamada. */
+.bulusma-detay > .theia-header-link { margin-bottom: 1rem; }
+.bulusma-detay-grid { display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(0, 1fr); gap:1rem; align-items:start; }
+.bulusma-detay .bulusma-liste { display:grid; gap:.85rem; }
+.bulusma-detay h2 { font:600 1.5rem var(--theia-font-display); }
+.bulusma-detay dl { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:.65rem; margin:0; }
+.bulusma-detay dt { color:var(--theia-text-muted); }
+.bulusma-detay dd { margin:0; overflow-wrap:anywhere; }
+.bulusma-aciklama { white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(max-width:760px) { .bulusma-detay-grid { grid-template-columns:1fr; } }
