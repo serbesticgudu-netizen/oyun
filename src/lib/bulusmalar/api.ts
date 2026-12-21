@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase'
 import { MESAJLAR } from './constants'
-import type { UUID, Bulusma, BulusmaKesif, BulusmaDuzenleme, BulusmaTuru, Ortam, Tarih, Basvuru, BasvuruOzeti, Gorevli, RuhGecidiOturumu, SorumluDetay, BasvuruDurumu, KatilimDurumu } from './types'
+import type { UUID, Bulusma, BulusmaKesif, BulusmaDuzenleme, BulusmaTuru, Ortam, Tarih, Basvuru, BasvuruOzeti, Gorevli, RuhGecidiOturumu, SorumluDetay, KabileliAday, BasvuruDurumu, KatilimDurumu } from './types'
 
 type Client = ReturnType<typeof createClient>
 export class BulusmaApiHatasi extends Error {
@@ -37,6 +37,7 @@ export function bulusmaApi(client: Client = createClient()) {
     basvuruOzeti: async (hedef: UUID) => (await rpc<BasvuruOzeti[]>('bulusma_basvuru_ozeti', { hedef }))[0] ?? null,
     degerlendir: (hedef: UUID, basvuru: UUID, beklenen: number, yeni_durum: Extract<BasvuruDurumu, 'kabul_edildi' | 'yedek' | 'reddedildi'>) => rpc<number>('bulusma_basvuru_degerlendir', { hedef, basvuru, beklenen, yeni_durum }, true),
     kapasiteGuncelle: (hedef: UUID, beklenen: number, yeni_kapasite: number | null) => rpc<number>('bulusma_kapasite_guncelle', { hedef, beklenen, yeni_kapasite }, true),
+    kabileliAdaylari: (hedef: UUID) => rpc<KabileliAday[]>('bulusma_kabileli_adaylari', { hedef }),
     gorevlileriListele: (hedef: UUID) => rpc<Gorevli[]>('bulusma_kabilelileri_listele', { hedef }),
     gorevlendir: (hedef: UUID, kisi: UUID, beklenen: number, yeni_gorev: string | null) => rpc<number>('bulusma_kabileli_gorevlendir', { hedef, kisi, beklenen, yeni_gorev }, true),
     gorevdenAl: (hedef: UUID, kisi: UUID, beklenen: number) => rpc<boolean>('bulusma_kabileli_gorevden_al', { hedef, kisi, beklenen }, true),
@@ -54,3 +55,4 @@ export function bulusmaApi(client: Client = createClient()) {
     sorumluDetay: (hedef: UUID) => rpc<SorumluDetay>('bulusma_sorumlu_detay', { hedef }),
   }
 }
+

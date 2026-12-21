@@ -62,3 +62,8 @@ export interface SorumluDetay {
   bulusma: Bulusma; doluluk: number; basvurular: SorumluBasvuru[]
   gorevliler: Gorevli[]; oturumlar: RuhGecidiOturumu[]; durum_gecmisi: DurumGecmisi[]
 }
+
+
+export interface KabileliAday {
+  kullanici_id: UUID; persona_adi: string | null; atanabilir: boolean
+}

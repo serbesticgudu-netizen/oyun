@@ -1,0 +1,15 @@
+.bulusma-yonetim { display:grid; gap:1rem; }
+.bulusma-yonetim .bulusma-baslik { margin:0; }
+.bulusma-yonetim .bulusma-liste { display:grid; gap:.8rem; }
+.bulusma-yonetim .bulusma-liste h2 { font:600 1.5rem var(--theia-font-display); }
+.bulusma-yonetim .bulusma-kart h3 { font:600 1.25rem var(--theia-font-display); overflow-wrap:anywhere; }
+.bulusma-yonetim-actions { display:flex; gap:.55rem; flex-wrap:wrap; align-items:center; }
+.bulusma-yonetim-actions :is(input,select) { color:var(--theia-parsomen); background:var(--theia-stone-dark); border:1px solid var(--theia-bronz); padding:.55rem; min-width:0; max-width:100%; }
+.bulusma-yonetim-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:.65rem; }
+.bulusma-yonetim-summary > div { border:1px solid var(--theia-border); padding:.8rem; display:grid; gap:.35rem; }
+.bulusma-yonetim-summary strong { color:var(--theia-altin); font-size:1.5rem; }
+.bulusma-yonetim button:disabled { opacity:.55; cursor:not-allowed; }
+.bulusma-yonetim-form { display:grid; gap:.65rem; }
+.bulusma-yonetim-form label { display:grid; gap:.3rem; }
+.bulusma-yonetim-form :is(select,textarea) { color:var(--theia-parsomen); background:var(--theia-stone-dark); border:1px solid var(--theia-bronz); padding:.55rem; min-width:0; width:100%; }
+.bulusma-yonetim-form button { justify-self:start; }
