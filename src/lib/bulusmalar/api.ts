@@ -55,4 +55,3 @@ export function bulusmaApi(client: Client = createClient()) {
     sorumluDetay: (hedef: UUID) => rpc<SorumluDetay>('bulusma_sorumlu_detay', { hedef }),
   }
 }
-
