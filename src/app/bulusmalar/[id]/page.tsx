@@ -1,12 +1,14 @@
 "use client"
+import { oturumIzle } from '@/lib/bulusmalar/oturum'
 
 import { useEffect, useState, useRef } from 'react'
+import { durumMetni, katilimMesaji, katilimSecimi, useKatilimAni, doluUyarisi } from '@/lib/bulusmalar/katilim'
 import Link from 'next/link'
 import { BulusmaGorsel } from '@/components/bulusmalar/BulusmaGorsel'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { bulusmaApi, BulusmaApiHatasi } from '@/lib/bulusmalar/api'
-import { TUR_ETIKETLERI, DURUM_ETIKETLERI, ORTAM_ETIKETLERI, KOSUL_ETIKETLERI, BASVURU_ETIKETLERI, KATILIM_ETIKETLERI, tarihGoster, uygunlukMesaji } from '@/lib/bulusmalar/constants'
+import { TUR_ETIKETLERI, DURUM_ETIKETLERI, ORTAM_ETIKETLERI, KOSUL_ETIKETLERI, KATILIM_ETIKETLERI, tarihGoster } from '@/lib/bulusmalar/constants'
 import type { BulusmaKesif, KontenjanOzeti } from '@/lib/bulusmalar/types'
 import { PortalHeader } from '@/components/portal/PortalNavigation'
 import { portalFontClass } from '@/components/portal/portalFonts'
@@ -17,8 +19,12 @@ import '@/styles/portal-v2.css'
 import '@/styles/bulusmalar.css'
 import '@/styles/bulusma-detay.css'
 
+import { Kimlik, Takim } from '@/components/bulusmalar/Kisiler'
+import type { Kisiler } from '@/lib/bulusmalar/types'
+import { GIZLILIK_ETIKETLERI } from '@/lib/bulusmalar/constants'
 type Sonuc = {
-  yuklemeAni: number
+  kisiler?:Kisiler|null
+  ret?:string|null
   id: string
   kayit: BulusmaKesif | null
   kontenjan: KontenjanOzeti | null
@@ -72,20 +78,22 @@ export default function BulusmaDetayPage() {
             try { yonetebilir = (await api.sorumluListele()).some(b => b.id === id) } catch { yonetebilir = false }
           }
         }
-        if (gecerli()) setSonuc({ yuklemeAni: Date.now(), id, kayit, kontenjan, kimlik: user?.id ?? null, yonetebilir, okunmamis, hata: '' })
+        const [kisiler,ret] = await Promise.all([
+          kayit ? api.kisiler(id) : null,
+          user && kayit?.kendi_basvuru_durumu==='reddedildi' ? api.ret(id) : null
+        ])
+        if (gecerli()) setSonuc({ kisiler, ret, id, kayit, kontenjan, kimlik: user?.id ?? null, yonetebilir, okunmamis, hata: '' })
       } catch {
-        if (gecerli()) setSonuc({ yuklemeAni: Date.now(), id, kayit: null, kontenjan: null, kimlik: null, yonetebilir: false, okunmamis: 0, hata: 'Buluşma yüklenemedi. Yeniden dene.' })
+        if (gecerli()) setSonuc({ id, kayit: null, kontenjan: null, kimlik: null, yonetebilir: false, okunmamis: 0, hata: 'Buluşma yüklenemedi. Yeniden dene.' })
       }
     }
-    const { data: { subscription } } = client.auth.onAuthStateChange(event => {
-      if (event === 'SIGNED_OUT' || event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+    const { data: { subscription } } = oturumIzle(client, () => {
         ++sira
         ++nesilSayaci.deger
         setOnay(null)
         setBildirim(null)
         setSonuc(null)
         setYenile(v => v + 1)
-      }
     })
     void yukle()
     return () => { aktif = false; ++nesilSayaci.deger; subscription.unsubscribe() }
@@ -94,25 +102,16 @@ export default function BulusmaDetayPage() {
   const b = guncel?.kayit
   function tekrar() { setSonuc(null); setYenile(v => v + 1) }
   const kontenjan = guncel?.kontenjan
-const kabileli = kontenjan?.kendi_kabileli === true
-const yedekAday = !!kontenjan && !kabileli && kontenjan.kontenjan_dolu
-
-const basvurabilir =
-  !!guncel?.kimlik &&
-  !!b &&
-  !!kontenjan &&
-  !b.kendi_basvuru_durumu &&
-  b.basvuru_uygunluk_durumu === 'uygun'
-
-const basvuruButonu = kabileli
-  ? 'KATIL'
-  : yedekAday
-    ? 'YEDEK ADAY'
-    : 'BAŞVUR'
-  const cekebilir = !!guncel?.kimlik && !!b && b.durum === 'yayinlandi' && Date.parse(b.baslangic_at) > guncel.yuklemeAni && b.kendi_katilim_durumu === 'bekleniyor' && ['beklemede', 'kabul_edildi', 'yedek'].includes(b.kendi_basvuru_durumu ?? '')
+  const anlik = useKatilimAni(b ? [b] : [])
+  const kabileli = kontenjan?.kendi_kabileli === true
+  const secim = b && katilimSecimi(b,kontenjan,anlik)
+  const basvurabilir = !!guncel?.kimlik && !!secim?.etiket
+  const yedekAday = secim?.yedek
+  const geriEtiketi = kabileli ? 'Katılımdan vazgeç' : 'Başvuruyu geri çek'
+  const cekebilir = !!guncel?.kimlik && !!b && b.durum === 'yayinlandi' && Date.parse(b.baslangic_at) > anlik && b.kendi_katilim_durumu === 'bekleniyor' && ['beklemede', 'kabul_edildi', 'yedek'].includes(b.kendi_basvuru_durumu ?? '')
   async function basvuruIslemi(geri: boolean) {
     if (kilit.current || !guncel?.kimlik || !b || (geri ? !cekebilir || onay !== guncel : !basvurabilir)) return
-    if (geri && Date.parse(b.baslangic_at) <= Date.now()) { setOnay(null); tekrar(); return }
+    if (geri ? Date.parse(b.baslangic_at) <= Date.now() : !katilimSecimi(b,kontenjan,Date.now()).etiket) { setOnay(null); tekrar(); return }
     const kimlik = guncel.kimlik
     const hedef = b.id
     const an = nesil.current.deger
@@ -142,9 +141,9 @@ const basvuruButonu = kabileli
           id: hedef,
           kimlik,
           mesaj: geri
-            ? 'Başvurun geri çekildi.'
+            ? (kabileli ? durumMetni('geri_cekildi',true) : 'Başvurun geri çekildi.')
             : kabileli
-              ? 'Buluşmaya katılımın onaylandı.'
+              ? durumMetni('kabul_edildi',true)
               : yedekAday
                 ? 'Yedek aday listesine eklendin.'
                 : 'Başvurun alındı.',
@@ -152,7 +151,7 @@ const basvuruButonu = kabileli
         })
       }
     } catch (error) {
-      if (an === nesil.current.deger) setBildirim({ id: hedef, kimlik, mesaj: error instanceof BulusmaApiHatasi ? error.message : 'İşlem doğrulanamadı. Güncel bilgileri kontrol et.', hata: true })
+      if (an === nesil.current.deger) setBildirim({ id: hedef, kimlik, mesaj: error instanceof BulusmaApiHatasi ? katilimMesaji(error.sunucuMesaji,kabileli,error.message) : 'İşlem doğrulanamadı. Güncel bilgileri kontrol et.', hata: true })
     } finally {
       kilit.current = false
       setIslem(false)
@@ -175,6 +174,7 @@ const basvuruButonu = kabileli
       {cikisHatasi && <p role="alert">{cikisHatasi}</p>}
       {!guncel ? <p role="status">Buluşma yükleniyor…</p> : guncel.hata ? <section role="alert"><p>{guncel.hata}</p><TheiaButton onClick={tekrar}>Yeniden yükle</TheiaButton></section> : !b ? <section className="bulusma-liste"><h1>Buluşma bulunamadı</h1><p>Bu buluşma mevcut olmayabilir veya görüntüleme yetkin olmayabilir.</p></section> : <>
         <header className="bulusma-baslik"><BulusmaGorsel url={b.gorsel_url} tur="banner" /><p>{TUR_ETIKETLERI[b.tur]}</p><h1>{b.baslik}</h1><TheiaStatusBadge>{DURUM_ETIKETLERI[b.durum]}</TheiaStatusBadge></header>
+        {guncel.kisiler && <Takim veri={guncel.kisiler} anonim={!guncel.kimlik}/>}
         <div className="bulusma-detay-grid">
           <section className="bulusma-liste"><h2>Buluşma hakkında</h2><p className="bulusma-aciklama">{b.aciklama || 'Açıklama belirtilmedi.'}</p><h2>Buluşma bilgileri</h2><dl>
             <dt>Başlangıç</dt><dd><time dateTime={b.baslangic_at}>{tarihGoster(b.baslangic_at)}</time></dd>
@@ -189,19 +189,21 @@ const basvuruButonu = kabileli
     : 'Doğrulanamadı'}
 </dd>
             <dt>Ruh Geçidi</dt><dd>{b.ruh_gecidi_planli ? 'Geçit Açılacak' : 'Geçit Açılmayacak'}</dd>
+            <dt>Görünürlük</dt><dd>{GIZLILIK_ETIKETLERI[b.gizlilik_seviyesi]}</dd>
             <dt>Katılım koşulu</dt><dd>{KOSUL_ETIKETLERI[b.katilim_kosulu]}</dd>
           </dl><small>Tarihler İstanbul saat dilimindedir.</small></section>
-          <section className="bulusma-liste"><h2>Başvuru ve katılım</h2><dl>
-            <dt>Başvuru başlangıcı</dt><dd>{tarihGoster(b.basvuru_baslangic_at)}</dd>
-            <dt>Başvuru bitişi</dt><dd>{tarihGoster(b.basvuru_bitis_at)}</dd>
-            <dt>Başvurun</dt><dd>{b.kendi_basvuru_durumu ? BASVURU_ETIKETLERI[b.kendi_basvuru_durumu] : 'Başvuru yok'}</dd>
-            <dt>Katılımın</dt><dd>{b.kendi_katilim_durumu ? KATILIM_ETIKETLERI[b.kendi_katilim_durumu] : 'Kayıt yok'}</dd>
-            <dt>Yeni başvuru uygunluğu</dt><dd>{uygunlukMesaji(b.basvuru_uygunluk_durumu)}</dd>
-          </dl>{!guncel.kimlik && <Link className="theia-header-link" href="/giris">Giriş yap</Link>}
+          <section className="bulusma-liste"><h2>{kabileli ? 'Katılım' : 'Başvuru ve katılım'}</h2><dl>
+            <dt>{kabileli ? 'Katılım' : 'Başvuru'} başlangıcı</dt><dd>{tarihGoster(b.basvuru_baslangic_at)}</dd>
+            <dt>{kabileli ? 'Katılım' : 'Başvuru'} bitişi</dt><dd>{tarihGoster(b.basvuru_bitis_at)}</dd>
+            <dt>{kabileli ? 'Katılım durumun' : 'Başvurun'}</dt><dd>{durumMetni(b.kendi_basvuru_durumu,kabileli)}</dd>
+            <dt>{kabileli ? 'Fiziksel katılım sonucu' : 'Katılımın'}</dt><dd>{b.kendi_katilim_durumu ? KATILIM_ETIKETLERI[b.kendi_katilim_durumu] : 'Kayıt yok'}</dd>
+            {!kabileli && secim?.aday && <><dt>Yeni başvuru uygunluğu</dt><dd>{katilimMesaji(secim.kod,kabileli)}</dd></>}
+            {b.kendi_basvuru_durumu==='reddedildi' && <><dt>Ret gerekçesi</dt><dd>{guncel.ret || 'Ret gerekçesi belirtilmemiş.'}</dd></>}
+          </dl>{kabileli && secim?.aday && secim.kod!=="uygun" && <p>{katilimMesaji(secim.kod,kabileli)}</p>}{!guncel.kimlik && <Link className="theia-header-link" href="/giris">Giriş yap</Link>}
           {bildirim?.id === b.id && bildirim.kimlik === guncel.kimlik && <p role={bildirim.hata ? 'alert' : 'status'}>{bildirim.mesaj}</p>}
           {basvurabilir && yedekAday && (
   <p role="status">
-    Kontenjan doludur, yedek listesine katılabilirsiniz.
+    {doluUyarisi}
   </p>
 )}
 
@@ -211,15 +213,19 @@ const basvuruButonu = kabileli
     disabled={islem}
     onClick={() => void basvuruIslemi(false)}
   >
-    {basvuruButonu}
+    {secim?.etiket}
   </TheiaButton>
 )}
-          {cekebilir && <TheiaButton disabled={islem} onClick={() => setOnay(guncel)}>Başvuruyu geri çek</TheiaButton>}
+          {cekebilir && <TheiaButton disabled={islem} onClick={() => setOnay(guncel)}>{geriEtiketi}</TheiaButton>}
           {islem && <p role="status">İşlem sürüyor…</p>}
-          {onay === guncel && <TheiaModal title="Başvuruyu geri çek" onClose={() => setOnay(null)}><p>Başvurunu geri çekersen aynı buluşmaya yeniden başvuramazsın. Devam etmek istiyor musun?</p><TheiaButton onClick={() => setOnay(null)}>Vazgeç</TheiaButton><TheiaButton variant="primary" disabled={islem} onClick={() => void basvuruIslemi(true)}>Geri çekmeyi onayla</TheiaButton></TheiaModal>}
+          {onay === guncel && <TheiaModal title={geriEtiketi} onClose={() => setOnay(null)}><p>{kabileli ? 'Katılımdan vazgeçmek istiyor musun? Koşullar uygunsa tekrar katılabilirsin.' : 'Başvurunu geri çekmek istiyor musun? Koşullar uygunsa tekrar başvurabilirsin.'}</p><TheiaButton onClick={() => setOnay(null)}>{kabileli ? 'İptal' : 'Vazgeç'}</TheiaButton><TheiaButton variant="primary" disabled={islem} onClick={() => void basvuruIslemi(true)}>{kabileli ? geriEtiketi : 'Geri çekmeyi onayla'}</TheiaButton></TheiaModal>}
           <TheiaButton disabled={islem} onClick={tekrar}>Bilgileri yenile</TheiaButton>
           {guncel.yonetebilir && <Link className="theia-header-link" href={`/bulusmalar/yonetim/${b.id}`}>Buluşmayı yönet</Link>}</section>
         </div>
+        {guncel.kisiler?.katilimcilari_gorebilir && <section className="bulusma-liste">
+          <h2>Kabul edilen katılımcılar</h2>
+          <div className="flex gap-3 flex-wrap">{guncel.kisiler.katilimcilar.length ? guncel.kisiler.katilimcilar.map((k,i)=><Kimlik kisi={k} key={i} boy={32}/>) : 'Henüz katılımcı yok.'}</div>
+        </section>}
       </>}
     </main>
   </div>

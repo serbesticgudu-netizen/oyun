@@ -34,3 +34,22 @@
 .theia-portal-v2.theia-bulusmalar .bulusma-liste .theia-empty-state { color:var(--theia-text-muted); text-align:center; padding:2.5rem 1rem; border:1px solid #87613d66; margin:0; }
 .theia-bulusmalar .bulusma-tur-grid button:hover { border-color:var(--theia-altin); }
 .theia-bulusmalar .bulusma-turler .theia-header-link { min-height:34px; }
+
+.theia-portal.theia-portal-v2.theia-bulusmalar {
+  height:auto; min-height:100dvh; max-height:none; overflow-wrap:anywhere;
+  background-repeat:repeat; color-scheme:dark;
+}
+.theia-bulusmalar :is(label,fieldset,form,section,.bulusma-kart) { min-width:0; }
+.theia-bulusmalar :is(input,select,textarea) { max-width:100%; }
+.theia-bulusmalar select, .theia-bulusmalar select option { color:#fff0d6; background-color:#10171d; }
+.theia-bulusmalar select option:checked,.theia-bulusmalar select:hover { background-color:#46321e; }
+.theia-bulusmalar select :disabled,.theia-bulusmalar select:disabled { color:#c9c1b5; }
+.theia-bulusmalar select:focus-visible { outline:2px solid #ebbf84; }
+.theia-bulusmalar textarea { field-sizing:content; min-height:4rem; }
+.theia-bulusmalar input::-webkit-inner-spin-button,.theia-bulusmalar input::-webkit-calendar-picker-indicator { opacity:1; cursor:pointer; }
+.admin-etkinlik button { border:1px solid #ad8053; padding:.55rem; }
+.ekip-kart { isolation:isolate; position:relative; color:#fff4dc; }
+.ekip-kart::before { content:""; position:absolute; inset:0; background:#000a; z-index:-1; }
+.ekip-kart:focus-visible,.ekip-kart:hover { outline:2px solid #dfb176; }
+.theia-bulusmalar button[aria-label^="Kontenjan"] { color:#ffe3ae; background:#282019; border:1px solid #bb915c; min-width:2.6rem; min-height:2.6rem; }
+.theia-bulusmalar button[aria-label^="Kontenjan"]:disabled { opacity:.55; }

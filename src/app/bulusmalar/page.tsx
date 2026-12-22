@@ -1,12 +1,14 @@
 'use client'
+import { oturumIzle } from '@/lib/bulusmalar/oturum'
 
 import { useEffect, useState } from 'react'
+import { durumMetni, katilimMesaji, katilimSecimi, useKatilimAni, doluUyarisi } from '@/lib/bulusmalar/katilim'
 import Link from 'next/link'
 import { BulusmaGorsel } from '@/components/bulusmalar/BulusmaGorsel'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { bulusmaApi } from '@/lib/bulusmalar/api'
-import { TUR_SIRASI, TUR_ETIKETLERI, DURUM_ETIKETLERI, ORTAM_ETIKETLERI, BASVURU_ETIKETLERI, tarihGoster, uygunlukMesaji } from '@/lib/bulusmalar/constants'
+import { TUR_SIRASI, TUR_ETIKETLERI, DURUM_ETIKETLERI, ORTAM_ETIKETLERI, tarihGoster } from '@/lib/bulusmalar/constants'
 import type { BulusmaKesif, BulusmaTuru, KontenjanOzeti } from '@/lib/bulusmalar/types'
 import { PortalHeader } from '@/components/portal/PortalNavigation'
 import { portalFontClass } from '@/components/portal/portalFonts'
@@ -19,11 +21,19 @@ type Filtre = 'yaklasan' | 'gerceklesiyor' | 'gecmis' | 'basvurularim'
 const filtreler: readonly [Filtre, string][] = [['yaklasan','Yaklaşan'], ['gerceklesiyor','Gerçekleşen'], ['gecmis','Geçmiş'], ['basvurularim','Başvurularım']]
 const simgeler = ['◇', '◎', '☾', '☀', '✧', '◈', '✦']
 
+import { Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
 export default function BulusmalarPage() {
+  return <Suspense fallback={<p>Yükleniyor…</p>}><Liste/></Suspense>
+}
+
+function Liste() {
   const router = useRouter()
   const [kayitlar, setKayitlar] = useState<BulusmaKesif[]>([])
   const [kontenjanlar, setKontenjanlar] = useState<Record<string, KontenjanOzeti>>({})
-  const [filtre, setFiltre] = useState<Filtre>('yaklasan')
+  const sekme = useSearchParams().get('sekme')
+  const filtre = sekme === 'gerceklesen' ? 'gerceklesiyor' : filtreler.find(([f])=>f===sekme)?.[0] ?? 'yaklasan'
+  const setFiltre = (f:Filtre)=>router.push('/bulusmalar?sekme='+(f==='gerceklesiyor'?'gerceklesen':f),{scroll:false})
   const [tur, setTur] = useState<BulusmaTuru | null>(null)
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState('')
@@ -74,12 +84,10 @@ export default function BulusmalarPage() {
         if (gecerli()) { setKayitlar([]); setKontenjanlar({}); setHata('Buluşmalar yüklenemedi. Bağlantını kontrol edip yeniden dene.') }
       } finally { if (gecerli()) setYukleniyor(false) }
     }
-    const { data: { subscription } } = client.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT' || event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+    const { data: { subscription } } = oturumIzle(client, () => {
         ++sira
         setKayitlar([]); setKontenjanlar({}); setKimlik(null); setYetki({admin:false,kabileli:false}); setOkunmamis(0); setYukleniyor(true)
         setYenile(v => v + 1)
-      }
     })
     void yukle()
     return () => { aktif = false; subscription.unsubscribe() }
@@ -90,6 +98,7 @@ export default function BulusmalarPage() {
     router.replace('/')
     router.refresh()
   }
+  const an = useKatilimAni(kayitlar)
   const gorunen = kayitlar.filter(b => (!tur || b.tur === tur) && (filtre === 'basvurularim' ? !!b.kendi_basvuru_durumu : filtre === 'yaklasan' ? b.durum === 'yayinlandi' : filtre === 'gerceklesiyor' ? b.durum === 'gerceklesiyor' : b.durum === 'tamamlandi' || b.durum === 'iptal'))
   return <div data-theia-theme="portal" className={`theia-portal theia-portal-v2 theia-bulusmalar ${portalFontClass}`}>
     <PortalHeader visitor={!kimlik} unread={okunmamis} onLogout={cikis} activePortal={false} activeBulusmalar account={!kimlik && <Link className="theia-header-link" href="/giris">Giriş</Link>} />
@@ -104,8 +113,12 @@ export default function BulusmalarPage() {
           {yetki.admin && <Link className="theia-header-link" href="/admin/bulusmalar">Buluşma yönetimi</Link>}
         </aside>
         <section className="bulusma-liste" aria-label="Buluşmalar" aria-busy={yukleniyor}>
-          <div className="bulusma-filtre" aria-label="Durum filtreleri">{filtreler.map(([f,etiket]) => <TheiaButton key={f} aria-pressed={filtre === f} onClick={() => setFiltre(f)}>{etiket}</TheiaButton>)}</div>
-          {yukleniyor ? <p role="status">Buluşmalar yükleniyor…</p> : hata ? <div role="alert"><p>{hata}</p><TheiaButton onClick={() => setYenile(v => v+1)}>Yeniden yükle</TheiaButton></div> : filtre === 'basvurularim' && !kimlik ? <TheiaEmptyState>Başvurularını görmek için giriş yap.</TheiaEmptyState> : !gorunen.length ? <TheiaEmptyState>Bu seçime uygun buluşma bulunmuyor.</TheiaEmptyState> : <div className="bulusma-kartlar">{gorunen.map(b => <article className="bulusma-kart" key={b.id}>
+          <div className="bulusma-filtre" aria-label="Durum filtreleri">{filtreler.map(([f,etiket]) => <TheiaButton key={f} aria-pressed={filtre === f} onClick={() => setFiltre(f)}>{f==='basvurularim' && yetki.kabileli ? 'Katılımlarım' : etiket}</TheiaButton>)}</div>
+          {yukleniyor ? <p role="status">Buluşmalar yükleniyor…</p> : hata ? <div role="alert"><p>{hata}</p><TheiaButton onClick={() => setYenile(v => v+1)}>Yeniden yükle</TheiaButton></div> : filtre === 'basvurularim' && !kimlik ? <TheiaEmptyState>Başvurularını görmek için giriş yap.</TheiaEmptyState> : !gorunen.length ? <TheiaEmptyState>Bu seçime uygun buluşma bulunmuyor.</TheiaEmptyState> : <div className="bulusma-kartlar">{gorunen.map(b => {
+            const o = kontenjanlar[b.id]
+            const kabileli = o?.kendi_kabileli ?? yetki.kabileli
+            const secim = katilimSecimi(b,o,an)
+            return <article className="bulusma-kart" key={b.id}>
             <BulusmaGorsel url={b.gorsel_url} tur="kart" />
             <div className="bulusma-kart-icerik"><div className="bulusma-kart-ust"><span>{TUR_ETIKETLERI[b.tur]}</span><TheiaStatusBadge>{DURUM_ETIKETLERI[b.durum]}</TheiaStatusBadge></div>
             <h2>{b.baslik}</h2><p>{b.aciklama}</p><time dateTime={b.baslangic_at}>{tarihGoster(b.baslangic_at)}</time><div>{ORTAM_ETIKETLERI[b.ortam]}{b.mekan_aciklamasi ? ` · ${b.mekan_aciklamasi}` : ''}</div>
@@ -118,23 +131,15 @@ export default function BulusmalarPage() {
   <p>Kontenjan bilgisi doğrulanamadı.</p>
 )}
 
-{b.kendi_basvuru_durumu ? (
-  <p>Başvurun: {BASVURU_ETIKETLERI[b.kendi_basvuru_durumu]}</p>
-) : b.durum === 'yayinlandi' && (
-  <p>
-    {b.basvuru_uygunluk_durumu === 'uygun' && kontenjanlar[b.id]
-      ? kontenjanlar[b.id].kendi_kabileli
-        ? 'Doğrudan katılabilirsin.'
-        : kontenjanlar[b.id].kontenjan_dolu
-          ? 'Kontenjan doludur, yedek listesine katılabilirsiniz.'
-          : 'Başvuruya açık.'
-      : uygunlukMesaji(b.basvuru_uygunluk_durumu)}
-  </p>
-)}
-
+{b.kendi_basvuru_durumu && <p>{!kabileli && 'Başvurun: '}{durumMetni(b.kendi_basvuru_durumu,kabileli)}</p>}
+{secim.aday && b.durum==='yayinlandi' && <p>
+  {!secim.etiket ? katilimMesaji(secim.kod,kabileli) : secim.yedek ? doluUyarisi
+    : b.kendi_basvuru_durumu==='geri_cekildi' ? (kabileli ? 'Tekrar katılabilirsin.' : 'Tekrar başvurabilirsin.')
+    : kabileli ? 'Doğrudan katılabilirsin.' : 'Başvuruya açık.'}
+</p>}
 <Link className="theia-header-link" href={`/bulusmalar/${b.id}`}>Buluşmayı incele</Link>
 
-          </div></article>)}</div>}
+          </div></article>})}</div>}
         </section>
       </div>
     </main>

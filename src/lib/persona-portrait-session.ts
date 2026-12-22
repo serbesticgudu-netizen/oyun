@@ -40,7 +40,7 @@ function schedule(path: string, entry: Entry) {
 }
 
 async function resolve(path: string, entry: Entry, force = false) {
-  if (!client || !userId || entry.pending || !entry.listeners.size) return
+  if (!client || (!userId && !path.startsWith("ekip:")) || entry.pending || !entry.listeners.size) return
   if (!force && entry.url && entry.expiresAt - Date.now() > refreshMarginMs) {
     schedule(path, entry)
     return
@@ -93,7 +93,7 @@ function initialize() {
       else entries.delete(path)
     }
     // Supabase serializes auth callbacks. Start Storage requests after the callback returns.
-    if (next) setTimeout(() => {
+    setTimeout(() => {
       for (const [path, entry] of entries) void resolve(path, entry)
     }, 0)
   })
@@ -106,9 +106,10 @@ function initialize() {
   })
 }
 
-export function subscribePortrait(source: string, variant: PortraitVariant, listener: Listener) {
-  const path = portraitDerivative(source, variant)
-  const candidates = variant === 'avatar' ? [path, portraitDerivative(source, 'display'), source] : [path, source]
+export function subscribePortrait(source: string, variant: PortraitVariant, listener: Listener, ekip = false) {
+  const object = portraitDerivative(source, variant)
+  const path = (ekip && variant === "avatar" ? "ekip:" : "") + object
+  const candidates = variant === 'avatar' ? [object, portraitDerivative(source, 'display'), source] : [object, source]
   initialize()
   const entry = entries.get(path) ?? { candidates, preferred: 0, listeners: new Set<Listener>(), url: null, expiresAt: 0, pending: false, recovered: false }
   entries.set(path, entry)

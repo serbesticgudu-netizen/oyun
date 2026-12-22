@@ -1,4 +1,5 @@
 'use client'
+import { oturumIzle } from '@/lib/bulusmalar/oturum'
 
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -16,11 +17,16 @@ import '@/styles/portal-v2.css'
 import '@/styles/bulusmalar.css'
 import '@/styles/bulusma-yonetim.css'
 
-type Karar = Extract<BasvuruDurumu, 'kabul_edildi' | 'yedek' | 'reddedildi'>
-type Snapshot = { kimlik: string; admin: boolean; okunmamis: number; an: number; liste: Bulusma[]; detay: SorumluDetay | null; adaylar: KabileliAday[]; adayHatasi: string }
+import { Kapasite, GorevMetni } from './Alanlar'
+import { Kimlik, Takim } from './Kisiler'
+import { BulusmaGorsel } from './BulusmaGorsel'
+import type { Ekip, Kisiler, KararKaydi } from '@/lib/bulusmalar/types'
+
+type Karar = Extract<BasvuruDurumu, 'kabul_edildi' | 'yedek' | 'reddedildi' | 'beklemede'>
+type Snapshot = { kisiler:Kisiler|null; gecmis:KararKaydi[]; ekipler:Record<string,Ekip>; kimlik: string; admin: boolean; okunmamis: number; an: number; liste: Bulusma[]; detay: SorumluDetay | null; adaylar: KabileliAday[]; adayHatasi: string }
 type Sonuc = { durum: 'hazir'; veri: Snapshot } | { durum: 'giris' | 'yetkisiz' | 'hata'; mesaj: string }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const kararlar: readonly Karar[] = ['kabul_edildi', 'yedek', 'reddedildi']
+const kararlar: readonly Karar[] = ['kabul_edildi', 'yedek', 'beklemede']
 const rolEtiketi: Record<string, string> = { ziyaretci: 'Ziyaretçi', aday: 'Aday', oyun_arkadasi: 'Oyun Arkadaşı', kabileli: 'Kabileli' }
 const personaEtiketi: Record<string, string> = { beklemede: 'Beklemede', hazirlaniyor: 'Hazırlanıyor', tamamlandi: 'Onaylı', reddedildi: 'Reddedildi' }
 
@@ -67,6 +73,10 @@ export function SorumluYonetim({ id }: { id?: string }) {
         const api = bulusmaApi(client)
         const detay = id ? await api.sorumluDetay(id) : null
         const liste = id ? [] : await api.sorumluListele()
+        const [kisiler,gecmis,ozet] = await Promise.all([
+          id ? api.kisiler(id) : null, id ? api.gecmis(id) : [], id ? [] : api.ekipler()
+        ])
+        const ekipler = Object.fromEntries(ozet.map(o=>[o.bulusma_id,o]))
         let adaylar: KabileliAday[] = []
         let adayHatasi = ''
         if (id && detay) {
@@ -77,19 +87,17 @@ export function SorumluYonetim({ id }: { id?: string }) {
         if (detay && (detay.bulusma.id !== id || (!admin && detay.bulusma.sorumlu_id !== user.id))) {
           setSonuc({ durum: 'yetkisiz', mesaj: 'Bu buluşmayı yönetme yetkin yok.' }); return
         }
-        setSonuc({ durum: 'hazir', veri: { kimlik: user.id, admin, okunmamis: mesaj.count ?? 0, an: Date.now(), liste, detay, adaylar, adayHatasi } })
+        setSonuc({ durum: 'hazir', veri: { kisiler, gecmis, ekipler, kimlik: user.id, admin, okunmamis: mesaj.count ?? 0, an: Date.now(), liste, detay, adaylar, adayHatasi } })
       } catch (e) {
         if (gecerli()) setSonuc({ durum: e instanceof BulusmaApiHatasi && e.kod === '42501' ? 'yetkisiz' : 'hata', mesaj: e instanceof BulusmaApiHatasi ? e.message : 'Bilgiler yüklenemedi. Yeniden dene.' })
       }
     }
-    const { data: { subscription } } = client.auth.onAuthStateChange(event => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+    const { data: { subscription } } = oturumIzle(client, () => {
         ++sira
         ++sayac.deger
         setSonuc(null)
         setBildirim(null)
         setYenile(v => v + 1)
-      }
     })
     void yukle()
     return () => { aktif = false; ++sayac.deger; subscription.unsubscribe() }
@@ -98,7 +106,8 @@ export function SorumluYonetim({ id }: { id?: string }) {
   const veri = sonuc?.durum === 'hazir' ? sonuc.veri : null
   const detay = veri?.detay
   const b = detay?.bulusma
-  const duzenlenebilir = !!veri?.admin && b?.durum === 'yayinlandi' && Date.parse(b.baslangic_at) > veri.an
+  const kararDonemi = !!veri && b?.durum === 'yayinlandi' && Date.parse(b.baslangic_at) > veri.an
+  const duzenlenebilir = kararDonemi && veri.admin
   const gorevAcik = !!veri && !!b && (b.durum === 'taslak' || b.durum === 'yayinlandi') && Date.parse(b.baslangic_at) > veri.an
   const hazirlikAcik = !!veri && !!b && (b.durum === 'yayinlandi' || b.durum === 'gerceklesiyor') && (b.ortam === 'fiziksel' || b.ortam === 'karma') && (!b.bitis_at || Date.parse(b.bitis_at) > veri.an)
   const acikOturum = detay?.oturumlar.find(o => !o.kapanis_at)
@@ -128,13 +137,13 @@ export function SorumluYonetim({ id }: { id?: string }) {
       if (error || data.user?.id !== kimlik || an !== nesil.current.deger) throw new Error('Oturum değişti.')
       const sonuc = await is(bulusmaApi(client))
       if (sonuc !== true && !(typeof sonuc === 'number' && Number.isSafeInteger(sonuc) && sonuc > 0) && !(typeof sonuc === 'string' && uuid.test(sonuc))) throw new BulusmaApiHatasi('EMPTY_RESPONSE', '', true)
-      if (an === nesil.current.deger) setBildirim({ mesaj, hata: false })
+      if (an === nesil.current.deger) { setBildirim({ mesaj, hata: false }); tekrar() }
     } catch (e) {
+      if (an === nesil.current.deger && e instanceof BulusmaApiHatasi && e.kod==='42501') tekrar()
       if (an === nesil.current.deger) setBildirim({ mesaj: e instanceof BulusmaApiHatasi ? e.message : 'İşlem doğrulanamadı. Güncel bilgileri kontrol et.', hata: true })
     } finally {
       kilit.current = false
       setIslem(false)
-      if (an === nesil.current.deger) tekrar()
     }
   }
 
@@ -173,11 +182,11 @@ export function SorumluYonetim({ id }: { id?: string }) {
   }
 
 
-  function degerlendir(k: SorumluBasvuru, karar: Karar) {
-    if (!b || !duzenlenebilir || kilit.current || k.katilim_durumu !== 'bekleniyor' || k.ilk_gecis_tamamlandi || !['beklemede', 'kabul_edildi', 'yedek'].includes(k.basvuru_durumu) || karar === k.basvuru_durumu) return
+  function degerlendir(k: SorumluBasvuru, karar: Karar, gerekce:string|null=null) {
+    if (!b || !kararDonemi || kilit.current || k.katilim_durumu !== 'bekleniyor' || k.ilk_gecis_tamamlandi || !['beklemede', 'kabul_edildi', 'yedek','reddedildi'].includes(k.basvuru_durumu) || karar === k.basvuru_durumu) return
     if (karar === 'kabul_edildi' && k.guncel_kabul_uygunlugu !== 'uygun') return
-    if (karar === 'reddedildi' && !window.confirm('Bu başvuru reddedildikten sonra yeniden değerlendirilemez. Onaylıyor musun?')) return
-    void yaz(api => api.degerlendir(b.id, k.id, k.revizyon, karar), 'Başvuru kararı kaydedildi.')
+    if (karar==='reddedildi' && (!gerekce || gerekce.length>2000)) return
+    void yaz(api => api.degerlendir(b.id,k.id,k.revizyon,karar,gerekce), 'Başvuru kararı kaydedildi.', kararDonemi)
   }
 
   function gorevKaydet(e: FormEvent<HTMLFormElement>, mevcut?: Gorevli) {
@@ -317,7 +326,7 @@ export function SorumluYonetim({ id }: { id?: string }) {
       {!sonuc ? <p role="status">Bilgiler yükleniyor…</p>
         : sonuc.durum !== 'hazir' ? <section className="bulusma-liste" role="alert"><p>{sonuc.mesaj}</p>{sonuc.durum === 'giris' && <Link className="theia-header-link" href="/giris">Giriş yap</Link>}{sonuc.durum === 'hata' && <TheiaButton disabled={islem} onClick={tekrar}>Yeniden dene</TheiaButton>}</section>
         : !id ? <section className="bulusma-liste"><h2>{sonuc.veri.admin ? 'Tüm buluşmalar' : 'Sorumlu olduğun buluşmalar'}</h2>
-          {!sonuc.veri.liste.length ? <TheiaEmptyState>Yönetebileceğin buluşma bulunmuyor.</TheiaEmptyState> : <div className="bulusma-kartlar">{sonuc.veri.liste.map(k => <article key={k.id} className="bulusma-kart"><div className="bulusma-kart-ust"><span>{TUR_ETIKETLERI[k.tur]}</span><TheiaStatusBadge>{DURUM_ETIKETLERI[k.durum]}</TheiaStatusBadge></div><h2>{k.baslik}</h2><time dateTime={k.baslangic_at}>{tarihGoster(k.baslangic_at)}</time><p>Kapasite: {k.kapasite ?? 'Sınırsız'}</p><Link className="theia-header-link" href={`/bulusmalar/yonetim/${k.id}`}>Buluşmayı yönet</Link></article>)}</div>}
+          {!sonuc.veri.liste.length ? <TheiaEmptyState>Yönetebileceğin buluşma bulunmuyor.</TheiaEmptyState> : <div className="bulusma-kartlar">{sonuc.veri.liste.map(k => <Link key={k.id} href={`/bulusmalar/yonetim/${k.id}`} className="bulusma-kart ekip-kart"><BulusmaGorsel url={k.gorsel_url} tur="banner"/><div className="bulusma-kart-ust"><span>{TUR_ETIKETLERI[k.tur]}</span><TheiaStatusBadge>{DURUM_ETIKETLERI[k.durum]}</TheiaStatusBadge></div><h2>{k.baslik}</h2><time dateTime={k.baslangic_at}>{tarihGoster(k.baslangic_at)}</time><p>Kapasite: {k.kapasite ?? 'Sınırsız'}</p>{sonuc.veri.ekipler[k.id] && <Takim kart veri={sonuc.veri.ekipler[k.id]}/> }Buluşmayı yönet</Link>)}</div>}
         </section> : b && detay ? <>
           <section className="bulusma-liste">
             <h2>Buluşma operasyonu</h2>
@@ -372,9 +381,9 @@ export function SorumluYonetim({ id }: { id?: string }) {
   </p>
 )}
 
-            {duzenlenebilir && <form className="bulusma-yonetim-actions" onSubmit={kapasiteKaydet}><label htmlFor="kapasite">Yeni kapasite (boş = sınırsız)</label><input id="kapasite" name="kapasite" type="number" min={1} max={2147483647} step={1} defaultValue={b.kapasite ?? ''} disabled={islem}/><TheiaButton type="submit" disabled={islem}>Kaydet</TheiaButton></form>}
-            {!veri?.admin ? <p>Kapasite ve başvuru kararlarını yalnızca yöneticiler değiştirebilir.</p> : !duzenlenebilir && <p>Bu buluşmanın başvuru ve kontenjan değerlendirme dönemi kapalı.</p>}
-            {veri?.admin && <Link className="theia-header-link" href="/admin/bulusmalar">Yönetici düzenleme ekranı</Link>}
+            {duzenlenebilir && <form className="bulusma-yonetim-actions" onSubmit={kapasiteKaydet}><label htmlFor="kapasite">Yeni kapasite (boş = sınırsız)</label><Kapasite value={b.kapasite} disabled={islem}/><TheiaButton type="submit" disabled={islem}>Kaydet</TheiaButton></form>}
+            {!veri?.admin ? <p>Kapasiteyi yalnızca yöneticiler değiştirebilir.</p> : !duzenlenebilir && <p>Bu buluşmanın başvuru ve kontenjan değerlendirme dönemi kapalı.</p>}
+            {veri?.admin && <Link className="theia-header-link" href={`/admin/bulusmalar/${b.id}`}>Yönetici düzenleme ekranı</Link>}
           </section>
           <section className="bulusma-liste">
 
@@ -399,7 +408,7 @@ export function SorumluYonetim({ id }: { id?: string }) {
             {veri?.adayHatasi && <p role="alert">{veri.adayHatasi}</p>}
             {gorevAcik && veri && !veri.adayHatasi && (bosAdaylar.length ? <form className="bulusma-yonetim-form" onSubmit={e => gorevKaydet(e)}>
                 <label>Kabileli<select name="kisi" defaultValue="" required disabled={islem}><option value="" disabled>Kabileli seç</option>{bosAdaylar.map(a => <option key={a.kullanici_id} value={a.kullanici_id}>{a.persona_adi || 'Persona belirtilmemiş'} · {a.kullanici_id.slice(0, 8)}</option>)}</select></label>
-                <label>Görev açıklaması<textarea name="gorev" maxLength={500} rows={2} disabled={islem}/></label>
+                <label>Görev açıklaması<GorevMetni name="gorev" maxLength={500} rows={2} disabled={islem}/></label>
                 <TheiaButton type="submit" disabled={islem}>Görevlendir</TheiaButton>
               </form> : <p>Görevlendirilebilecek başka Kabileli bulunmuyor.</p>)}
             {!detay.gorevliler.length ? <TheiaEmptyState>Henüz Kabileli görevlendirilmemiş.</TheiaEmptyState> : <div className="bulusma-kartlar">{detay.gorevliler.map(g => {
@@ -407,8 +416,7 @@ export function SorumluYonetim({ id }: { id?: string }) {
               const bagli = oturumaBagli(g.kullanici_id)
               return <article className="bulusma-kart" key={g.kullanici_id}>
                 <div className="bulusma-kart-ust"><span>Kabileli</span><TheiaStatusBadge>{g.hazir_bulundu ? 'Hazır bulundu' : 'Hazır değil'}</TheiaStatusBadge></div>
-                <h3>{aday?.persona_adi || 'Persona belirtilmemiş'}</h3>
-                <small>Oyuncu kimliği: {g.kullanici_id.slice(0, 8)}</small>
+                <Kimlik kisi={veri?.kisiler?.yonetim_gorevlileri?.find(x=>x.kullanici_id===g.kullanici_id)}/>
                 {aday && !aday.atanabilir && <p>Kabileli rolü artık etkin değil.</p>}
 
 <p>
@@ -439,7 +447,7 @@ export function SorumluYonetim({ id }: { id?: string }) {
       {g.manuel_gorevlendirme
         ? 'Görev açıklamasını düzenle'
         : 'Manuel görev ekle'}
-      <textarea
+      <GorevMetni
         name="gorev"
         defaultValue={g.gorev ?? ''}
         maxLength={500}
@@ -470,6 +478,27 @@ export function SorumluYonetim({ id }: { id?: string }) {
             })}</div>}
           </section>
           <section className="bulusma-liste">
+            <details><summary>Karar geçmişi</summary>
+              {!veri?.gecmis.length && <p>Kayıt yok.</p>}
+              {veri?.gecmis.map(h=>{
+                const kisi = veri.kisiler?.yonetim_basvurulari?.find(x=>x.basvuru_id===h.basvuru_id)
+                const sahibi = basvurular.find(k=>k.id===h.basvuru_id)?.kullanici_id === h.islem_yapan_id
+                const tekrar = h.onceki_durum === 'geri_cekildi'
+                const islemAdi = tekrar ? (h.yeni_durum==='kabul_edildi' ? 'Yeniden katılım' : 'Yeniden başvuru')
+                  : h.yeni_durum==='geri_cekildi' ? (h.onceki_otomatik_kabul ? 'Katılımdan vazgeçme' : 'Başvuruyu geri çekme')
+                  : 'Başvuru kararı'
+                const yapan = sahibi ? (kisi?.persona_adi || 'Başvuru sahibi')
+                  : veri.adaylar.find(x=>x.kullanici_id===h.islem_yapan_id)?.persona_adi || h.islem_yapan_id.slice(0,8)
+                return <article key={h.id} className="bulusma-kart">
+                <Kimlik kisi={kisi}/>
+                <strong>{islemAdi}</strong>
+                <p>{BASVURU_ETIKETLERI[h.onceki_durum]} → {BASVURU_ETIKETLERI[h.yeni_durum]} · Revizyon {h.onceki_revizyon} → {h.yeni_revizyon}</p>
+                <p>{tarihGoster(h.islem_at)} · İşlemi yapan: {yapan}</p>
+                {tekrar && h.onceki_basvuru_at && h.yeni_basvuru_at && <p>Başvuru zamanı: {tarihGoster(h.onceki_basvuru_at)} → {tarihGoster(h.yeni_basvuru_at)}</p>}
+                {h.onceki_ret_gerekcesi && <p>Önceki gerekçe: {h.onceki_ret_gerekcesi}</p>}
+                {h.ret_gerekcesi && <p>{h.ret_gerekcesi}</p>}
+              </article>})}
+            </details>
             <h2>Başvurular ({basvurular.length})</h2>
             <div className="bulusma-yonetim-summary">
               <div>Katıldı<strong>{basvurular.filter(k => k.katilim_durumu === 'katildi').length}</strong></div>
@@ -482,11 +511,11 @@ export function SorumluYonetim({ id }: { id?: string }) {
 
             <div className="bulusma-yonetim-actions"><label htmlFor="basvuru-filtre">Başvuru durumu</label><select id="basvuru-filtre" value={filtre} onChange={e => setFiltre(e.target.value as BasvuruDurumu | 'tumu')}><option value="tumu">Tümü</option>{(Object.keys(BASVURU_ETIKETLERI) as BasvuruDurumu[]).map(d => <option key={d} value={d}>{BASVURU_ETIKETLERI[d]}</option>)}</select></div>
             {!gorunen.length ? <TheiaEmptyState>Bu duruma uygun başvuru bulunmuyor.</TheiaEmptyState> : <div className="bulusma-kartlar">{gorunen.map(k => {
-              const kararAcik = duzenlenebilir && k.katilim_durumu === 'bekleniyor' && !k.ilk_gecis_tamamlandi && ['beklemede','kabul_edildi','yedek'].includes(k.basvuru_durumu)
+              const kararAcik = kararDonemi && k.katilim_durumu === 'bekleniyor' && !k.ilk_gecis_tamamlandi && ['beklemede','kabul_edildi','yedek','reddedildi'].includes(k.basvuru_durumu)
               return <article className="bulusma-kart" key={k.id}>
                 <div className="bulusma-kart-ust"><span>{rolEtiketi[k.oyuncu_rolu] ?? k.oyuncu_rolu}</span><TheiaStatusBadge>{BASVURU_ETIKETLERI[k.basvuru_durumu]}</TheiaStatusBadge></div>
-                <h3>{k.persona_adi || 'Persona belirtilmemiş'}</h3>
-                {!k.persona_adi && <small>Oyuncu kimliği: {k.kullanici_id}</small>}
+                <Kimlik kisi={veri?.kisiler?.yonetim_basvurulari?.find(x=>x.basvuru_id===k.id)}/>
+                {k.ret_gerekcesi && <p>Ret gerekçesi: {k.ret_gerekcesi}</p>}
                 <p>Persona durumu: {k.persona_durumu ? personaEtiketi[k.persona_durumu] ?? k.persona_durumu : '—'}</p>
 
 <p>
@@ -524,7 +553,16 @@ export function SorumluYonetim({ id }: { id?: string }) {
                   </details>}
                 </div>}
 
-                {kararAcik && <div className="bulusma-yonetim-actions">{kararlar.map(karar => <TheiaButton key={karar} disabled={islem || karar === k.basvuru_durumu || (karar === 'kabul_edildi' && k.guncel_kabul_uygunlugu !== 'uygun')} onClick={() => degerlendir(k, karar)}>{karar === 'kabul_edildi' ? 'Kabul et' : karar === 'yedek' ? 'Yedeğe al' : 'Reddet'}</TheiaButton>)}</div>}
+                {kararAcik && <div className="bulusma-yonetim-actions">{kararlar.filter(v=>v!=='beklemede'||k.basvuru_durumu==='reddedildi').map(karar => <TheiaButton key={karar} disabled={islem || karar === k.basvuru_durumu || (karar === 'kabul_edildi' && k.guncel_kabul_uygunlugu !== 'uygun')} onClick={() => degerlendir(k, karar)}>{karar === 'kabul_edildi' ? 'Kabul et' : karar === 'yedek' ? 'Yedeğe al' : 'Beklemeye al'}</TheiaButton>)}</div>}
+                {kararAcik && k.basvuru_durumu!=='reddedildi' && <details><summary>Reddet</summary>
+                  <form className="bulusma-yonetim-form" onSubmit={e=>{
+                    e.preventDefault()
+                    degerlendir(k,'reddedildi',String(new FormData(e.currentTarget).get('ret')).trim())
+                  }}>
+                    <label>Ret gerekçesi (1–2000 karakter)<textarea required name="ret" disabled={islem} maxLength={2000} onInput={e=>e.currentTarget.setCustomValidity(e.currentTarget.value.trim()?'':'Ret gerekçesi boş olamaz.')}/></label>
+                    <TheiaButton type="submit" disabled={islem}>Reddet</TheiaButton>
+                  </form>
+                </details>}
               </article>
             })}</div>}
           </section>

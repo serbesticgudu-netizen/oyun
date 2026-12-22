@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase'
 import { MESAJLAR } from './constants'
-import type { UUID, Bulusma, BulusmaKesif, BulusmaDuzenleme, BulusmaTuru, Ortam, Tarih, Basvuru, BasvuruOzeti, Gorevli, RuhGecidiOturumu, SorumluDetay, KabileliAday, BasvuruDurumu, KatilimDurumu, KontenjanOzeti } from './types'
+import type { Aday, Kisiler, Ekip, KararKaydi, UUID, Bulusma, BulusmaKesif, BulusmaDuzenleme, BulusmaTuru, Ortam, Tarih, Basvuru, BasvuruOzeti, Gorevli, RuhGecidiOturumu, SorumluDetay, KabileliAday, BasvuruDurumu, KatilimDurumu, KontenjanOzeti } from './types'
 
 type Client = ReturnType<typeof createClient>
 export class BulusmaApiHatasi extends Error {
@@ -12,11 +12,11 @@ export class BulusmaApiHatasi extends Error {
 }
 // Her çağrı mevcut oturumla çalışır; otomatik yazma tekrarı yapılmaz.
 export function bulusmaApi(client: Client = createClient()) {
-  async function rpc<T>(ad: string, args: Record<string, unknown> = {}, yazma = false): Promise<T> {
+  async function rpc<T>(ad: string, args: Record<string, unknown> = {}, yazma = false, nullable = false): Promise<T> {
     try {
       const { data, error, status } = await client.rpc(ad, args)
       if (error) throw new BulusmaApiHatasi(error.code, error.message, yazma && (status < 400 || status >= 500))
-      if (data === null || data === undefined) throw new BulusmaApiHatasi('EMPTY_RESPONSE', '', yazma)
+      if ((!nullable && data === null) || data === undefined) throw new BulusmaApiHatasi('EMPTY_RESPONSE', '', yazma)
       return data as T
     } catch (error) {
       if (error instanceof BulusmaApiHatasi) throw error
@@ -24,6 +24,11 @@ export function bulusmaApi(client: Client = createClient()) {
     }
   }
   return {
+    kisiler: (hedef:UUID) => rpc<Kisiler|null>('bulusma_kisiler',{hedef},false,true),
+    ret: (hedef:UUID) => rpc<string|null>('bulusma_kendi_ret_gerekcesi',{hedef},false,true),
+    gecmis: (hedef:UUID) => rpc<KararKaydi[]>('bulusma_basvuru_karar_gecmisi_oku',{hedef}),
+    ekipler: () => rpc<(Ekip & {bulusma_id:string})[]>('bulusma_yonetim_kisi_ozetleri'),
+    adaylar: () => rpc<Aday[]>('bulusma_sorumlu_adaylari'),
     listele: () => rpc<BulusmaKesif[]>('bulusma_listele'),
     detay: async (hedef: UUID) => (await rpc<BulusmaKesif[]>('bulusma_detay_gecitli', { hedef }))[0] ?? null,
     basvur: (hedef: UUID) => rpc<UUID>('bulusma_basvur', { hedef }, true),
@@ -39,7 +44,7 @@ export function bulusmaApi(client: Client = createClient()) {
     yayinla: (hedef: UUID, beklenen: number) => rpc<number>('bulusma_yayinla', { hedef, beklenen }, true),
     basvurulariListele: (hedef: UUID) => rpc<Basvuru[]>('bulusma_basvurulari_listele', { hedef }),
     basvuruOzeti: async (hedef: UUID) => (await rpc<BasvuruOzeti[]>('bulusma_basvuru_ozeti', { hedef }))[0] ?? null,
-    degerlendir: (hedef: UUID, basvuru: UUID, beklenen: number, yeni_durum: Extract<BasvuruDurumu, 'kabul_edildi' | 'yedek' | 'reddedildi'>) => rpc<number>('bulusma_basvuru_degerlendir', { hedef, basvuru, beklenen, yeni_durum }, true),
+    degerlendir: (hedef: UUID, basvuru: UUID, beklenen: number, yeni_durum: Extract<BasvuruDurumu, 'kabul_edildi' | 'yedek' | 'reddedildi' | 'beklemede'>, gerekce:string|null) => rpc<number>('bulusma_basvuru_degerlendir', { hedef, basvuru, beklenen, yeni_durum, gerekce }, true),
     kapasiteGuncelle: (hedef: UUID, beklenen: number, yeni_kapasite: number | null) => rpc<number>('bulusma_kapasite_guncelle', { hedef, beklenen, yeni_kapasite }, true),
     kabileliAdaylari: (hedef: UUID) => rpc<KabileliAday[]>('bulusma_kabileli_adaylari', { hedef }),
     gorevlileriListele: (hedef: UUID) => rpc<Gorevli[]>('bulusma_kabilelileri_listele', { hedef }),

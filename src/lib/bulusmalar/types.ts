@@ -37,6 +37,7 @@ export interface Basvuru {
   ilk_gecis_tamamlandi: boolean; revizyon: number
 }
 export interface SorumluBasvuru extends Basvuru {
+  ret_gerekcesi: string | null
   katilim_onaylayan_id: UUID | null; katilim_onay_at: Tarih | null
   ilk_gecis_oturum_id: UUID | null; guncel_kabul_uygunlugu: string
   otomatik_kabul: boolean
@@ -76,4 +77,24 @@ export interface KontenjanOzeti {
   doluluk: number
   kontenjan_dolu: boolean
   kendi_kabileli: boolean
+}
+export type Kisi = { persona_id:string|null; persona_adi:string|null; kimlik_portresi_url:string|null; kullanici_id?:string }
+export type Aday = Kisi & { kullanici_id:string; rol:string; is_admin:boolean }
+export type Ekip = { sorumlu:Kisi|null; gorevliler:Kisi[] }
+export type Kisiler = Ekip & {
+  katilimcilari_gorebilir:boolean
+  katilimcilar:Kisi[]
+  yonetim_gorevlileri?:Kisi[]
+  yonetim_basvurulari?:(Kisi & {basvuru_id:string})[]
+}
+export type KararKaydi = {
+  id:string; bulusma_id:string; basvuru_id:string; islem_yapan_id:string; islem_at:string
+  onceki_durum:BasvuruDurumu; yeni_durum:BasvuruDurumu
+  onceki_basvuru_at?: Tarih|null
+  yeni_basvuru_at?: Tarih|null
+  onceki_degerlendiren_id?: UUID|null
+  onceki_degerlendirme_at?: Tarih|null
+  onceki_persona_id?: UUID|null
+  onceki_ret_gerekcesi:string|null; ret_gerekcesi:string|null; onceki_otomatik_kabul:boolean
+  onceki_revizyon:number; yeni_revizyon:number
 }
