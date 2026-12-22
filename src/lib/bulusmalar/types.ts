@@ -39,6 +39,7 @@ export interface Basvuru {
 export interface SorumluBasvuru extends Basvuru {
   katilim_onaylayan_id: UUID | null; katilim_onay_at: Tarih | null
   ilk_gecis_oturum_id: UUID | null; guncel_kabul_uygunlugu: string
+  otomatik_kabul: boolean
 }
 export interface BasvuruOzeti {
   bulusma_id: UUID; kapasite: number | null; toplam_basvuru: number; aktif_basvuru: number
@@ -49,6 +50,8 @@ export interface Gorevli {
   bulusma_id: UUID; kullanici_id: UUID; gorev: string | null; hazir_bulundu: boolean
   hazirlik_onay_at: Tarih | null; onaylayan_id: UUID | null; revizyon: number
   gorevlendiren_id: UUID | null; gorevlendirme_at: Tarih | null
+  otomatik_katilim: boolean
+  manuel_gorevlendirme: boolean
 }
 export interface RuhGecidiOturumu {
   id: UUID; bulusma_id: UUID; acilis_at: Tarih; acilisi_onaylayan_id: UUID
@@ -66,4 +69,11 @@ export interface SorumluDetay {
 
 export interface KabileliAday {
   kullanici_id: UUID; persona_adi: string | null; atanabilir: boolean
+}
+export interface KontenjanOzeti {
+  bulusma_id: UUID
+  kapasite: number | null
+  doluluk: number
+  kontenjan_dolu: boolean
+  kendi_kabileli: boolean
 }

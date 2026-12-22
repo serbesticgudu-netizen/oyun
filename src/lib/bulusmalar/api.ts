@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase'
 import { MESAJLAR } from './constants'
-import type { UUID, Bulusma, BulusmaKesif, BulusmaDuzenleme, BulusmaTuru, Ortam, Tarih, Basvuru, BasvuruOzeti, Gorevli, RuhGecidiOturumu, SorumluDetay, KabileliAday, BasvuruDurumu, KatilimDurumu } from './types'
+import type { UUID, Bulusma, BulusmaKesif, BulusmaDuzenleme, BulusmaTuru, Ortam, Tarih, Basvuru, BasvuruOzeti, Gorevli, RuhGecidiOturumu, SorumluDetay, KabileliAday, BasvuruDurumu, KatilimDurumu, KontenjanOzeti } from './types'
 
 type Client = ReturnType<typeof createClient>
 export class BulusmaApiHatasi extends Error {
@@ -27,6 +27,10 @@ export function bulusmaApi(client: Client = createClient()) {
     listele: () => rpc<BulusmaKesif[]>('bulusma_listele'),
     detay: async (hedef: UUID) => (await rpc<BulusmaKesif[]>('bulusma_detay_gecitli', { hedef }))[0] ?? null,
     basvur: (hedef: UUID) => rpc<UUID>('bulusma_basvur', { hedef }, true),
+    yedekBasvur: (hedef: UUID) =>
+    rpc<UUID>('bulusma_yedek_basvur', { hedef }, true),
+    kontenjanOzeti: () =>
+    rpc<KontenjanOzeti[]>('bulusma_kontenjan_ozeti'),
     geriCek: (hedef: UUID) => rpc<boolean>('bulusma_basvuru_geri_cek', { hedef }, true),
     yonetimListele: () => rpc<Bulusma[]>('bulusma_yonetim_listele'),
     olustur: (yeni_baslik: string, yeni_tur: BulusmaTuru, yeni_ortam: Ortam, yeni_baslangic_at: Tarih) => rpc<UUID>('bulusma_olustur', { yeni_baslik, yeni_tur, yeni_ortam, yeni_baslangic_at }, true),

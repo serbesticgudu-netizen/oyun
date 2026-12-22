@@ -138,17 +138,40 @@ export function SorumluYonetim({ id }: { id?: string }) {
     }
   }
 
+
   function kapasiteKaydet(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!b || !detay || !duzenlenebilir || kilit.current) return
+
     const metin = String(new FormData(e.currentTarget).get('kapasite') ?? '').trim()
     const kapasite = metin === '' ? null : Number(metin)
-    if (kapasite !== null && (!/^\d+$/.test(metin) || !Number.isSafeInteger(kapasite) || kapasite < 1 || kapasite > 2147483647 || kapasite < detay.doluluk)) {
-      setBildirim({ mesaj: 'Kapasite pozitif bir tam sayı olmalı ve mevcut doluluğun altında kalmamalı.', hata: true }); return
+
+    if (kapasite === b.kapasite) {
+      setBildirim({ mesaj: 'Kapasite değişmedi.', hata: false })
+      return
     }
-    if (kapasite === b.kapasite) { setBildirim({ mesaj: 'Kapasite değişmedi.', hata: false }); return }
-    void yaz(api => api.kapasiteGuncelle(b.id, b.revizyon, kapasite), 'Kapasite güncellendi.')
+
+    if (
+      kapasite !== null &&
+      (!/^\d+$/.test(metin) ||
+        !Number.isSafeInteger(kapasite) ||
+        kapasite < 1 ||
+        kapasite > 2147483647 ||
+        kapasite < detay.doluluk)
+    ) {
+      setBildirim({
+        mesaj: 'Yeni kapasite pozitif bir tam sayı olmalı ve mevcut doluluğun altında kalmamalı.',
+        hata: true,
+      })
+      return
+    }
+
+    void yaz(
+      api => api.kapasiteGuncelle(b.id, b.revizyon, kapasite),
+      'Kapasite güncellendi.'
+    )
   }
+
 
   function degerlendir(k: SorumluBasvuru, karar: Karar) {
     if (!b || !duzenlenebilir || kilit.current || k.katilim_durumu !== 'bekleniyor' || k.ilk_gecis_tamamlandi || !['beklemede', 'kabul_edildi', 'yedek'].includes(k.basvuru_durumu) || karar === k.basvuru_durumu) return
@@ -173,11 +196,25 @@ export function SorumluYonetim({ id }: { id?: string }) {
     return !!detay?.oturumlar.some(o => o.acan_kabileliler.includes(kisi))
   }
 
+
   function gorevdenAl(g: Gorevli) {
-    if (!b || !gorevAcik || g.hazir_bulundu || oturumaBagli(g.kullanici_id) || kilit.current) return
-    if (!window.confirm('Bu Kabilelinin görevlendirmesi kaldırılsın mı?')) return
-    void yaz(api => api.gorevdenAl(b.id, g.kullanici_id, g.revizyon), 'Görevlendirme kaldırıldı.', gorevAcik)
+    if (!b || !gorevAcik || !g.manuel_gorevlendirme || g.hazir_bulundu || oturumaBagli(g.kullanici_id) || kilit.current) return
+
+    const soru = g.otomatik_katilim
+      ? 'Manuel görevlendirme kaldırılsın mı? Kabilelinin kendi katılımı korunacak.'
+      : 'Bu Kabilelinin görevlendirmesi kaldırılsın mı?'
+
+    if (!window.confirm(soru)) return
+
+    void yaz(
+      api => api.gorevdenAl(b.id, g.kullanici_id, g.revizyon),
+      g.otomatik_katilim
+        ? 'Manuel görevlendirme kaldırıldı. Kabilelinin katılımı korundu.'
+        : 'Görevlendirme kaldırıldı.',
+      gorevAcik
+    )
   }
+
 
   function hazirlikDegistir(g: Gorevli) {
     if (!b || !hazirlikAcik || oturumaBagli(g.kullanici_id) || kilit.current) return
@@ -318,13 +355,46 @@ export function SorumluYonetim({ id }: { id?: string }) {
               <div>Boş kontenjan<strong>{b.kapasite === null ? 'Sınırsız' : Math.max(0, b.kapasite - detay.doluluk)}</strong></div>
               <div>Kabul edilen başvuru<strong>{basvurular.filter(k => k.basvuru_durumu === 'kabul_edildi').length}</strong></div>
             </div>
-            <p>Doluluk, kabul edilen katılımcılar ile görevli Kabilelileri birlikte kapsar; aynı kişi iki kez sayılmaz.</p>
-            {duzenlenebilir && <form className="bulusma-yonetim-actions" onSubmit={kapasiteKaydet}><label htmlFor="kapasite">Yeni kapasite (boş = sınırsız)</label><input id="kapasite" name="kapasite" type="number" min={Math.max(1, detay.doluluk)} max={2147483647} step={1} defaultValue={b.kapasite ?? ''} disabled={islem}/><TheiaButton type="submit" disabled={islem}>Kaydet</TheiaButton></form>}
+
+<p>
+  Doluluk, kabul edilen katılımcılar ile Kabilelileri birlikte kapsar.
+  Aynı kişi iki kez sayılmaz. Kabileliler kapasite üst sınırından muaftır.
+</p>
+
+<p>
+  Kontenjan doluluğu: <strong>{detay.doluluk} / {b.kapasite ?? 'Sınırsız'}</strong>
+</p>
+
+{b.kapasite !== null && detay.doluluk > b.kapasite && (
+  <p role="status">
+    Kapasite {detay.doluluk - b.kapasite} kişi aşılmıştır.
+    Kabilelilerin katılımı kapasite üst sınırından muaftır.
+  </p>
+)}
+
+            {duzenlenebilir && <form className="bulusma-yonetim-actions" onSubmit={kapasiteKaydet}><label htmlFor="kapasite">Yeni kapasite (boş = sınırsız)</label><input id="kapasite" name="kapasite" type="number" min={1} max={2147483647} step={1} defaultValue={b.kapasite ?? ''} disabled={islem}/><TheiaButton type="submit" disabled={islem}>Kaydet</TheiaButton></form>}
             {!veri?.admin ? <p>Kapasite ve başvuru kararlarını yalnızca yöneticiler değiştirebilir.</p> : !duzenlenebilir && <p>Bu buluşmanın başvuru ve kontenjan değerlendirme dönemi kapalı.</p>}
             {veri?.admin && <Link className="theia-header-link" href="/admin/bulusmalar">Yönetici düzenleme ekranı</Link>}
           </section>
           <section className="bulusma-liste">
-            <h2>Kabileli görevlendirmeleri ({detay.gorevliler.length})</h2>
+
+<h2>Kabileli katılımları ve görevlendirmeleri ({detay.gorevliler.length})</h2>
+
+<div className="bulusma-yonetim-summary">
+  <div>
+    Kendi katılan
+    <strong>{detay.gorevliler.filter(g => g.otomatik_katilim).length}</strong>
+  </div>
+  <div>
+    Manuel görevlendirilen
+    <strong>{detay.gorevliler.filter(g => g.manuel_gorevlendirme).length}</strong>
+  </div>
+  <div>
+    Her iki kaynak
+    <strong>{detay.gorevliler.filter(g => g.otomatik_katilim && g.manuel_gorevlendirme).length}</strong>
+  </div>
+</div>
+
             <p>Hazır bulunanlar: {detay.gorevliler.filter(g => g.hazir_bulundu).length}</p>
             {veri?.adayHatasi && <p role="alert">{veri.adayHatasi}</p>}
             {gorevAcik && veri && !veri.adayHatasi && (bosAdaylar.length ? <form className="bulusma-yonetim-form" onSubmit={e => gorevKaydet(e)}>
@@ -340,14 +410,61 @@ export function SorumluYonetim({ id }: { id?: string }) {
                 <h3>{aday?.persona_adi || 'Persona belirtilmemiş'}</h3>
                 <small>Oyuncu kimliği: {g.kullanici_id.slice(0, 8)}</small>
                 {aday && !aday.atanabilir && <p>Kabileli rolü artık etkin değil.</p>}
-                <p>{g.gorev || 'Görev açıklaması yok.'}</p>
-                <p>Görevlendirme: {tarihGoster(g.gorevlendirme_at)}</p>
+
+<p>
+  Katılım kaynağı: <strong>
+    {g.otomatik_katilim && g.manuel_gorevlendirme
+      ? 'Otomatik katılım + manuel görevlendirme'
+      : g.otomatik_katilim
+        ? 'Otomatik katılım'
+        : 'Manuel görevlendirme'}
+  </strong>
+</p>
+
+{g.manuel_gorevlendirme && (
+  <>
+    <p>{g.gorev || 'Görev açıklaması yok.'}</p>
+    <p>Görevlendirme: {tarihGoster(g.gorevlendirme_at)}</p>
+  </>
+)}
+
                 {g.hazir_bulundu && <p>Hazırlık onayı: {tarihGoster(g.hazirlik_onay_at)}</p>}
-                {gorevAcik && aday?.atanabilir && <form className="bulusma-yonetim-form" onSubmit={e => gorevKaydet(e, g)}><label>Görev açıklamasını düzenle<textarea name="gorev" defaultValue={g.gorev ?? ''} maxLength={500} rows={2} disabled={islem}/></label><TheiaButton type="submit" disabled={islem}>Görevi kaydet</TheiaButton></form>}
+
+{gorevAcik && aday?.atanabilir && (
+  <form
+    className="bulusma-yonetim-form"
+    onSubmit={e => gorevKaydet(e, g)}
+  >
+    <label>
+      {g.manuel_gorevlendirme
+        ? 'Görev açıklamasını düzenle'
+        : 'Manuel görev ekle'}
+      <textarea
+        name="gorev"
+        defaultValue={g.gorev ?? ''}
+        maxLength={500}
+        rows={2}
+        disabled={islem}
+      />
+    </label>
+    <TheiaButton type="submit" disabled={islem}>
+      {g.manuel_gorevlendirme ? 'Görevi kaydet' : 'Görevlendir'}
+    </TheiaButton>
+  </form>
+)}
+
                 {bagli && <small>Ruh Geçidi oturum geçmişine bağlı; hazır bulunma ve görevden alma kilitli.</small>}
                 <div className="bulusma-yonetim-actions">
                   {hazirlikAcik && !bagli && (g.hazir_bulundu || aday?.atanabilir) && <TheiaButton disabled={islem} onClick={() => hazirlikDegistir(g)}>{g.hazir_bulundu ? 'Hazır onayını kaldır' : 'Hazır bulunduğunu onayla'}</TheiaButton>}
-                  {gorevAcik && !bagli && !g.hazir_bulundu && <TheiaButton disabled={islem} onClick={() => gorevdenAl(g)}>Görevden al</TheiaButton>}
+
+{gorevAcik && g.manuel_gorevlendirme && !bagli && !g.hazir_bulundu && (
+  <TheiaButton disabled={islem} onClick={() => gorevdenAl(g)}>
+    {g.otomatik_katilim
+      ? 'Manuel görevi kaldır'
+      : 'Görevden al'}
+  </TheiaButton>
+)}
+
                 </div>
               </article>
             })}</div>}
@@ -371,7 +488,17 @@ export function SorumluYonetim({ id }: { id?: string }) {
                 <h3>{k.persona_adi || 'Persona belirtilmemiş'}</h3>
                 {!k.persona_adi && <small>Oyuncu kimliği: {k.kullanici_id}</small>}
                 <p>Persona durumu: {k.persona_durumu ? personaEtiketi[k.persona_durumu] ?? k.persona_durumu : '—'}</p>
-                <p>Başvuru: {tarihGoster(k.basvuru_at)}</p>
+
+<p>
+  {k.otomatik_kabul ? 'Katılım tarihi' : 'Başvuru tarihi'}: {tarihGoster(k.basvuru_at)}
+</p>
+
+{k.otomatik_kabul && (
+  <p>
+    <TheiaStatusBadge>Otomatik kabul</TheiaStatusBadge>
+  </p>
+)}
+
                 <p>Katılım: {KATILIM_ETIKETLERI[k.katilim_durumu]}</p>
                 <p>Güncel uygunluk: {uygunlukMesaji(k.guncel_kabul_uygunlugu)}</p>
                 {k.katilim_onay_at && <p>Katılım onayı: {tarihGoster(k.katilim_onay_at)}</p>}

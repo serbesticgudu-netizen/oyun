@@ -65,6 +65,9 @@ export const MESAJLAR: Readonly<Record<string, string>> = {
   'Bulusma tarihi gelecekte olmali': 'Buluşma tarihi gelecekte olmalı.', 'Bulusma aciklamasi zorunludur': 'Buluşma açıklaması zorunlu.',
   'Bulusma sorumlusu belirlenmelidir': 'Buluşma sorumlusu belirlenmeli.', 'Gecersiz bulusma sorumlusu': 'Geçersiz buluşma sorumlusu.',
   'Fiziksel mekan belirlenmelidir': 'Fiziksel mekân belirlenmeli.', 'Basvuru suresi gecmis': 'Başvuru süresi geçmiş.',
+  kontenjan_musait: 'Kontenjan müsait. Normal başvuru yapabilirsin.',
+  kabileli_katil_kullanmali: 'Kabileliler doğrudan katılabilir.',
+  manuel_gorev_yok: 'Bu Kabilelinin kaldırılabilecek manuel görevi bulunmuyor.',
 }
 export function uygunlukMesaji(kod: string): string { return MESAJLAR[kod] ?? 'Uygunluk durumu doğrulanamadı.' }
 

@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { bulusmaApi, BulusmaApiHatasi } from '@/lib/bulusmalar/api'
 import { TUR_ETIKETLERI, DURUM_ETIKETLERI, ORTAM_ETIKETLERI, KOSUL_ETIKETLERI, BASVURU_ETIKETLERI, KATILIM_ETIKETLERI, tarihGoster, uygunlukMesaji } from '@/lib/bulusmalar/constants'
-import type { BulusmaKesif } from '@/lib/bulusmalar/types'
+import type { BulusmaKesif, KontenjanOzeti } from '@/lib/bulusmalar/types'
 import { PortalHeader } from '@/components/portal/PortalNavigation'
 import { portalFontClass } from '@/components/portal/portalFonts'
 import { TheiaButton, TheiaStatusBadge } from '@/components/ui/TheiaControls'
@@ -17,7 +17,16 @@ import '@/styles/portal-v2.css'
 import '@/styles/bulusmalar.css'
 import '@/styles/bulusma-detay.css'
 
-type Sonuc = { yuklemeAni: number; id: string; kayit: BulusmaKesif | null; kimlik: string | null; yonetebilir: boolean; okunmamis: number; hata: string }
+type Sonuc = {
+  yuklemeAni: number
+  id: string
+  kayit: BulusmaKesif | null
+  kontenjan: KontenjanOzeti | null
+  kimlik: string | null
+  yonetebilir: boolean
+  okunmamis: number
+  hata: string
+}
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export default function BulusmaDetayPage() {
@@ -47,6 +56,9 @@ export default function BulusmaDetayPage() {
         if (!gecerli()) return
         const api = bulusmaApi(client)
         const kayit = uuid.test(id) ? await api.detay(id) : null
+        const kontenjan = kayit
+  ? (await api.kontenjanOzeti()).find(k => k.bulusma_id === id) ?? null
+  : null
         if (!gecerli()) return
         let yonetebilir = false
         let okunmamis = 0
@@ -60,9 +72,9 @@ export default function BulusmaDetayPage() {
             try { yonetebilir = (await api.sorumluListele()).some(b => b.id === id) } catch { yonetebilir = false }
           }
         }
-        if (gecerli()) setSonuc({ yuklemeAni: Date.now(), id, kayit, kimlik: user?.id ?? null, yonetebilir, okunmamis, hata: '' })
+        if (gecerli()) setSonuc({ yuklemeAni: Date.now(), id, kayit, kontenjan, kimlik: user?.id ?? null, yonetebilir, okunmamis, hata: '' })
       } catch {
-        if (gecerli()) setSonuc({ yuklemeAni: Date.now(), id, kayit: null, kimlik: null, yonetebilir: false, okunmamis: 0, hata: 'Buluşma yüklenemedi. Yeniden dene.' })
+        if (gecerli()) setSonuc({ yuklemeAni: Date.now(), id, kayit: null, kontenjan: null, kimlik: null, yonetebilir: false, okunmamis: 0, hata: 'Buluşma yüklenemedi. Yeniden dene.' })
       }
     }
     const { data: { subscription } } = client.auth.onAuthStateChange(event => {
@@ -81,7 +93,22 @@ export default function BulusmaDetayPage() {
   const guncel = sonuc?.id === id ? sonuc : null
   const b = guncel?.kayit
   function tekrar() { setSonuc(null); setYenile(v => v + 1) }
-  const basvurabilir = !!guncel?.kimlik && !!b && !b.kendi_basvuru_durumu && b.basvuru_uygunluk_durumu === 'uygun'
+  const kontenjan = guncel?.kontenjan
+const kabileli = kontenjan?.kendi_kabileli === true
+const yedekAday = !!kontenjan && !kabileli && kontenjan.kontenjan_dolu
+
+const basvurabilir =
+  !!guncel?.kimlik &&
+  !!b &&
+  !!kontenjan &&
+  !b.kendi_basvuru_durumu &&
+  b.basvuru_uygunluk_durumu === 'uygun'
+
+const basvuruButonu = kabileli
+  ? 'KATIL'
+  : yedekAday
+    ? 'YEDEK ADAY'
+    : 'BAŞVUR'
   const cekebilir = !!guncel?.kimlik && !!b && b.durum === 'yayinlandi' && Date.parse(b.baslangic_at) > guncel.yuklemeAni && b.kendi_katilim_durumu === 'bekleniyor' && ['beklemede', 'kabul_edildi', 'yedek'].includes(b.kendi_basvuru_durumu ?? '')
   async function basvuruIslemi(geri: boolean) {
     if (kilit.current || !guncel?.kimlik || !b || (geri ? !cekebilir || onay !== guncel : !basvurabilir)) return
@@ -101,9 +128,29 @@ export default function BulusmaDetayPage() {
       if (geri) {
         if (await api.geriCek(hedef) !== true) throw new BulusmaApiHatasi('EMPTY_RESPONSE', '', true)
       } else {
-        if (!uuid.test(await api.basvur(hedef))) throw new BulusmaApiHatasi('EMPTY_RESPONSE', '', true)
+  const basvuruId = yedekAday
+    ? await api.yedekBasvur(hedef)
+    : await api.basvur(hedef)
+
+
+        if (!uuid.test(basvuruId)) {
+          throw new BulusmaApiHatasi('EMPTY_RESPONSE', '', true)
+        }
       }
-      if (an === nesil.current.deger) setBildirim({ id: hedef, kimlik, mesaj: geri ? 'Başvurun geri çekildi.' : 'Başvurun alındı.', hata: false })
+      if (an === nesil.current.deger) {
+        setBildirim({
+          id: hedef,
+          kimlik,
+          mesaj: geri
+            ? 'Başvurun geri çekildi.'
+            : kabileli
+              ? 'Buluşmaya katılımın onaylandı.'
+              : yedekAday
+                ? 'Yedek aday listesine eklendin.'
+                : 'Başvurun alındı.',
+          hata: false,
+        })
+      }
     } catch (error) {
       if (an === nesil.current.deger) setBildirim({ id: hedef, kimlik, mesaj: error instanceof BulusmaApiHatasi ? error.message : 'İşlem doğrulanamadı. Güncel bilgileri kontrol et.', hata: true })
     } finally {
@@ -120,6 +167,7 @@ export default function BulusmaDetayPage() {
     router.replace('/')
     router.refresh()
   }
+
   return <div data-theia-theme="portal" className={`theia-portal theia-portal-v2 theia-bulusmalar ${portalFontClass}`}>
     <PortalHeader visitor={!guncel?.kimlik} unread={guncel?.okunmamis ?? 0} onLogout={cikis} activePortal={false} activeBulusmalar account={guncel && !guncel.kimlik && <Link className="theia-header-link" href="/giris">Giriş</Link>} />
     <main className="bulusma-icerik bulusma-detay" aria-busy={!guncel}>
@@ -134,7 +182,12 @@ export default function BulusmaDetayPage() {
             <dt>Ortam</dt><dd>{ORTAM_ETIKETLERI[b.ortam]}</dd>
             <dt>Mekân</dt><dd>{b.mekan_aciklamasi || 'Belirtilmedi'}</dd>
             <dt>Geçit Noktası</dt><dd>{b.gecit_noktasi_adi || '—'}</dd>
-            <dt>Toplam kapasite</dt><dd>{b.kapasite ?? 'Sınırsız'}</dd>
+            <dt>Kontenjan doluluğu</dt>
+<dd>
+  {kontenjan
+    ? `${kontenjan.doluluk} / ${kontenjan.kapasite ?? 'Sınırsız'}`
+    : 'Doğrulanamadı'}
+</dd>
             <dt>Ruh Geçidi</dt><dd>{b.ruh_gecidi_planli ? 'Geçit Açılacak' : 'Geçit Açılmayacak'}</dd>
             <dt>Katılım koşulu</dt><dd>{KOSUL_ETIKETLERI[b.katilim_kosulu]}</dd>
           </dl><small>Tarihler İstanbul saat dilimindedir.</small></section>
@@ -146,7 +199,21 @@ export default function BulusmaDetayPage() {
             <dt>Yeni başvuru uygunluğu</dt><dd>{uygunlukMesaji(b.basvuru_uygunluk_durumu)}</dd>
           </dl>{!guncel.kimlik && <Link className="theia-header-link" href="/giris">Giriş yap</Link>}
           {bildirim?.id === b.id && bildirim.kimlik === guncel.kimlik && <p role={bildirim.hata ? 'alert' : 'status'}>{bildirim.mesaj}</p>}
-          {basvurabilir && <TheiaButton variant="primary" disabled={islem} onClick={() => void basvuruIslemi(false)}>Başvur</TheiaButton>}
+          {basvurabilir && yedekAday && (
+  <p role="status">
+    Kontenjan doludur, yedek listesine katılabilirsiniz.
+  </p>
+)}
+
+{basvurabilir && (
+  <TheiaButton
+    variant="primary"
+    disabled={islem}
+    onClick={() => void basvuruIslemi(false)}
+  >
+    {basvuruButonu}
+  </TheiaButton>
+)}
           {cekebilir && <TheiaButton disabled={islem} onClick={() => setOnay(guncel)}>Başvuruyu geri çek</TheiaButton>}
           {islem && <p role="status">İşlem sürüyor…</p>}
           {onay === guncel && <TheiaModal title="Başvuruyu geri çek" onClose={() => setOnay(null)}><p>Başvurunu geri çekersen aynı buluşmaya yeniden başvuramazsın. Devam etmek istiyor musun?</p><TheiaButton onClick={() => setOnay(null)}>Vazgeç</TheiaButton><TheiaButton variant="primary" disabled={islem} onClick={() => void basvuruIslemi(true)}>Geri çekmeyi onayla</TheiaButton></TheiaModal>}

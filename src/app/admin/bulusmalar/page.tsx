@@ -90,7 +90,38 @@ export default function Page() {
     <Secim etiket="Tür" deger={form.tur} secenek={TUR_ETIKETLERI} degistir={v=>degistir('tur',v)}/><Secim etiket="Ortam" deger={form.ortam} secenek={ORTAM_ETIKETLERI} degistir={v=>degistir('ortam',v)}/>
     {(['baslangic_at','bitis_at','basvuru_baslangic_at','basvuru_bitis_at'] as const).map((k,i)=><label key={k}>{['Başlangıç','Bitiş','Başvuru başlangıcı','Başvuru bitişi'][i]} (İstanbul)<input className={alan} type="datetime-local" required={i===0} value={yerel(form[k])} onChange={e=>{const v=tarih(e.target.value);if(k==='baslangic_at'){if(v)degistir(k,v)}else degistir(k,v)}}/></label>)}
     <label>Mekân<input className={alan} value={form.mekan_aciklamasi??''} onChange={e=>degistir('mekan_aciklamasi',e.target.value||null)}/></label><label>Geçit noktası<select className={alan} value={form.gecit_noktasi_id??''} onChange={e=>degistir('gecit_noktasi_id',e.target.value||null)}><option value="">Yok</option>{veri.noktalar.map(p=><option key={p.id} value={p.id}>{p.isim}</option>)}</select></label>
-    <label>Kontenjan (boş = sınırsız)<input className={alan} type="number" min={1} max={2147483647} step={1} value={form.kapasite??''} onChange={e=>degistir('kapasite',e.target.value?Number(e.target.value):null)}/></label><label>Sorumlu<select className={alan} value={form.sorumlu_id??''} onChange={e=>degistir('sorumlu_id',e.target.value||null)}><option value="">Seç</option>{veri.kisiler.map(p=><option key={p.id} value={p.id}>{p.id===veri.kimlik?'Ben':p.id} · {p.rol}</option>)}</select></label>
+
+    <label>
+      Kontenjan (boş = sınırsız)
+      <input
+        className={alan}
+        type="number"
+        min={1}
+        max={2147483647}
+        step={1}
+        value={form.kapasite ?? ''}
+        onChange={e => degistir('kapasite', e.target.value ? Number(e.target.value) : null)}
+      />
+      <small>
+        Kabileliler doluluğa dahildir ancak kapasite üst sınırından muaftır.
+      </small>
+    </label>
+    <label>
+      Sorumlu
+      <select
+        className={alan}
+        value={form.sorumlu_id ?? ''}
+        onChange={e => degistir('sorumlu_id', e.target.value || null)}
+      >
+        <option value="">Seç</option>
+        {veri.kisiler.map(p => (
+          <option key={p.id} value={p.id}>
+            {p.id === veri.kimlik ? 'Ben' : p.id} · {p.rol}
+          </option>
+        ))}
+      </select>
+    </label>
+
     <Secim etiket="Katılım koşulu" deger={form.katilim_kosulu} secenek={KOSUL_ETIKETLERI} degistir={v=>degistir('katilim_kosulu',v)}/><Secim etiket="Görünürlük" deger={form.gizlilik_seviyesi} secenek={GIZLILIK_ETIKETLERI} degistir={v=>degistir('gizlilik_seviyesi',v)}/><label><input type="checkbox" checked={form.ruh_gecidi_planli} onChange={e=>degistir('ruh_gecidi_planli',e.target.checked)}/> Ruh Geçidi planlı</label><label>Görsel URL<input className={alan} maxLength={2048} value={form.gorsel_url??''} onChange={e=>degistir('gorsel_url',e.target.value||null)}/></label><button className={dugme} disabled={!kirli||!!form.gorsel_url?.trim()&&!gorselAdresi(form.gorsel_url)}>Değişiklikleri kaydet</button></fieldset></form>
     <BulusmaGorsel url={form.gorsel_url} tur="onizleme" />
     {secili.durum==='taslak'&&<div className="space-y-2"><button className={dugme} disabled={mesgul||kirli} onClick={()=>setOnay(true)}>Yayımla</button>{kirli&&<p>Yayımlamadan önce değişiklikleri kaydet.</p>}{onay&&<div role="alert"><p>Bu buluşma seçilen görünürlük düzeyinde yayımlanacak. Onaylıyor musun?</p><button className={dugme} disabled={mesgul} onClick={()=>void islem('yayinla')}>Evet, yayımla</button><button className={dugme} onClick={()=>setOnay(false)}>Vazgeç</button></div>}</div>}</div>}</section></>}
