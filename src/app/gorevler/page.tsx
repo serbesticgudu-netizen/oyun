@@ -86,11 +86,8 @@ export default function Gorevler() {
     }
 
     const alanlar = 'gorev_id, durum, kullanici_id'
-    const { data: yeniKabul, error } = await supabase.from('gorev_kabulleri').upsert({
-      kullanici_id: user.id,
-      gorev_id: gorevId,
-      durum: 'aktif',
-    }, { onConflict: 'kullanici_id,gorev_id', ignoreDuplicates: true }).select(alanlar).maybeSingle()
+    const { data: yeniKabul, error } = await supabase.rpc('gorev_kabul_et', { hedef: gorevId })
+      .select(alanlar).maybeSingle<GorevKatilimi>()
 
     let kabul = yeniKabul
     if (!kabul) {
@@ -100,7 +97,7 @@ export default function Gorevler() {
         alert(okumaHatasi
           ? 'Görev kabulünün sonucu doğrulanamadı. Yenileyip tekrar dene.'
           : error
-            ? 'Görev ve arşiv kaydı oluşturulamadı. Tekrar dene.'
+            ? 'Görev kabul edilemedi. Erişimini kontrol edip tekrar dene.'
             : 'Görev kabulü doğrulanamadı. Tekrar dene.')
         setIslem(null)
         return

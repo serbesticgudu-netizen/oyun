@@ -12,6 +12,7 @@ import PortalModelBoundary from '@/components/portal/PortalModelBoundary'
 import { TheiaButton, TheiaEmptyState, TheiaStatusBadge } from '@/components/ui/TheiaControls'
 import { TheiaIcon, TheiaPanel } from '@/components/ui/TheiaPanel'
 import { PortalHeader, PortalPersonalNavigation } from '@/components/portal/PortalNavigation'
+import { HafizaBildirimleri } from '@/components/HafizaTeslim'
 import PortalStoryTabs, { portalStoryLabels, type PortalPanel } from '@/components/portal/PortalStoryTabs'
 
 import { ayFaziniHesapla, AyFazi } from '@/lib/ay'
@@ -55,7 +56,6 @@ type EnvanterItem = {
 }
 type EnvanterSatiri = {
   id: string
-  takili_mi: boolean | null
   magaza_urunleri: {
     isim: string
     esya_tipi: EnvanterItem['tip']
@@ -184,13 +184,10 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
       }
 
       const { data: envanterData } = await supabase
-        .from('karakter_envanteri')
-        .select('id, takili_mi, urun_id, magaza_urunleri(id, isim, aciklama, esya_tipi, gorsel_url, model_url)')
-        .eq('kullanici_id', hedefId)
-        .eq('takili_mi', true)
+        .rpc('portal_kusanim', { hedef: hedefId })
         .overrideTypes<EnvanterSatiri[], { merge: false }>()
 
-      if (envanterData) {
+      if (Array.isArray(envanterData)) {
         const formatliEkipmanlar: EnvanterItem[] = envanterData
           .flatMap(e => e.magaza_urunleri ? [{
             id: e.id,
@@ -205,8 +202,11 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
         const maskeObj = formatliEkipmanlar.find(e => e.tip === 'maske')
         const aksesuarObj = formatliEkipmanlar.find(e => e.tip === 'aksesuar')
 
-        if (maskeObj) setTakiliMaske(maskeObj)
-        if (aksesuarObj) setTakiliAksesuar(aksesuarObj)
+        setTakiliMaske(maskeObj ?? null)
+        setTakiliAksesuar(aksesuarObj ?? null)
+      } else {
+        setTakiliMaske(null)
+        setTakiliAksesuar(null)
       }
 
       if (!ziyaret) {
@@ -314,6 +314,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
             {karakter && <p className="theia-identity-status"><TheiaStatusBadge>{personaDurumEtiketleri[karakter.durum as PersonaDurumu] ?? 'İnceleme bekliyor'}</TheiaStatusBadge></p>}
           </div>
           <PortalPersonalNavigation visitor={ziyaret} admin={profil?.is_admin} personaId={karakter?.id} />
+          {!ziyaret && <HafizaBildirimleri key={karakter?.id} />}
           {ayFazi && <p className="theia-moon"><span aria-hidden="true">{ayFazi.sembol}</span> {ayFazi.isim}</p>}
           <span className="theia-rail-fresco" aria-hidden="true" />
         </aside>

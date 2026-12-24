@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { personaDurumEtiketleri } from '@/lib/persona'
+import { TeslimYonetimi } from '@/components/HafizaTeslim'
 
 type Kullanici = {
   id: string
@@ -183,6 +184,18 @@ export default function Admin() {
     setSeciliKarakter(prev => prev?.id === id ? { ...prev, ...review } : prev)
   }
 
+  async function adDogrula(karakter: Karakter, ad: string) {
+    if (!ad.trim() || !window.confirm('Adı bu personanın sahibiyle doğruladınız mı?')) return
+    const sorgu = createClient().from('karakterler').update({ karakter_adi: ad.trim() })
+      .eq('id', karakter.id).eq('durum', 'tamamlandi')
+    const { data, error } = await (karakter.karakter_adi === null
+      ? sorgu.is('karakter_adi', null) : sorgu.eq('karakter_adi', karakter.karakter_adi))
+      .select('karakter_adi').single()
+    if (error || !data) return alert('Ad kaydedilemedi. Kaydı yenileyin.')
+    setKarakterler(list => list.map(k => k.id === karakter.id ? { ...k, ...data } : k))
+    setSeciliKarakter(k => k?.id === karakter.id ? { ...k, ...data } : k)
+  }
+
   async function personaPortresiGuncelle(field: PortraitField, path: string | null) {
     if (!seciliKarakter) return
     const id = seciliKarakter.id
@@ -294,6 +307,7 @@ export default function Admin() {
           <div className="flex flex-col gap-1">
             <p className="text-white/20 text-xs tracking-[0.4em] uppercase">Theia Kabilesi</p>
             <h1 className="text-white text-xl md:text-2xl tracking-widest uppercase">Yönetim Paneli</h1>
+            <TeslimYonetimi />
           </div>
           <div className="flex items-center gap-4">
             <span className="text-white/20 text-xs hidden md:block">{kullanicilar.length} kullanıcı · {karakterler.length} karakter</span>
@@ -371,7 +385,17 @@ export default function Admin() {
                     </select>
                   </div>
 
-                  {!seciliKarakter.karakter_adi?.trim() && (
+                  {!seciliKarakter.karakter_adi?.trim() && seciliKarakter.durum === 'tamamlandi' ? (
+                    <form key={seciliKarakter.id} onSubmit={e => {
+                      e.preventDefault()
+                      void adDogrula(seciliKarakter, String(new FormData(e.currentTarget).get('ad') ?? ''))
+                    }}>
+                      <label className="text-sm text-amber-200">Sahibiyle doğrulanan persona adı
+                        <input name="ad" required className="mx-2 bg-black/40 p-2" />
+                      </label>
+                      <button className="text-sm text-white">Adı kaydet</button>
+                    </form>
+                  ) : !seciliKarakter.karakter_adi?.trim() && (
                     <p className="text-amber-300 text-sm">Personayı onaylamak için karakter adı gerekli.</p>
                   )}
                   {seciliKarakter.yeniden_inceleme_istendi && <p className="text-amber-300 text-sm">Oyuncu yeniden inceleme istedi.</p>}

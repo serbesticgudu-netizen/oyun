@@ -665,10 +665,7 @@ export default function KisiselArsiv() {
                   onClick={async () => {
                     const supabase = createClient()
                     
-                    const { error } = await supabase
-                      .from('karakter_envanteri')
-                      .update({ takili_mi: true })
-                      .eq('id', seciliEsya.id)
+                    const { error } = await supabase.rpc('esya_kusan', { esya: seciliEsya.id, tak: true })
 
                     if (error) {
                       alert("Eşya kuşanılırken kozmik bir hata oluştu: " + error.message)
