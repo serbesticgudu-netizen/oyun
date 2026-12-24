@@ -1,0 +1,37 @@
+begin;
+set local plpgsql.check_asserts=on;
+insert into auth.users(id,email) select md5('d'||i)::uuid,'d'||i||'@example.invalid' from generate_series(1,3)i;
+update public.profiles set rol='oyun_arkadasi',is_admin=(id=md5('d1')::uuid);
+insert into public.karakterler(id,kullanici_id,karakter_adi,durum) select md5('dk'||i)::uuid,md5('d'||i)::uuid,'Test '||i,'tamamlandi' from generate_series(1,3)i;
+insert into public.magaza_urunleri(id,isim,fiyat,esya_sinifi) values(md5('product')::uuid,'Test',1,'standart');
+insert into public.siparisler(id,kullanici_id,urun_id,urun_isim,fiyat,miktar,ad_soyad,email) values(md5('order')::uuid,md5('d2')::uuid,md5('product')::uuid,'Test',1,1,'Test','test@example.invalid');
+set local role authenticated;
+do $$declare a uuid:=md5('d1')::uuid;b uuid:=md5('d2')::uuid;c uuid:=md5('d3')::uuid; q uuid:=gen_random_uuid();t uuid:=gen_random_uuid();h uuid; r uuid:=gen_random_uuid(); u uuid;
+begin
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ begin update public.siparisler set durum='teslim' where id=md5('order')::uuid;raise exception 'direct order update';exception when insufficient_privilege then null;end;
+ begin perform public.e4_siparis_durum(md5('order')::uuid,'teslim');raise exception 'payment bypass';exception when others then if sqlerrm<>'odeme_teyidi_gerekli' then raise;end if;end;
+ perform public.e4_toz_isle(q,b,20,'test','opening');
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ perform public.e4_toz_aktar(t,c,10);
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ -- Obtain the movement through the authorized history projection.
+ select (x->>'id')::uuid into strict h from jsonb_array_elements(public.e4_ekonomi_gecmis(b)->'toz') x where x->>'tur'='varliga_aktarim';
+ perform public.e4_toz_duzelt(h,r,'correct transfer');
+ perform public.e4_toz_duzelt(h,r,'correct transfer');
+ assert public.e4_toz(b)->>'rezerv'='20' and public.e4_toz(c)->>'rezerv'='0';
+ assert jsonb_array_length(public.e4_ekonomi_gecmis(b)->'toz')=3;
+ t:=gen_random_uuid();
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ perform public.e4_toz_aktar(t,c,10);
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ perform public.e4_toz_isle(gen_random_uuid(),c,-8,'test','spending');
+ select (x->>'id')::uuid into strict h from jsonb_array_elements(public.e4_ekonomi_gecmis(c)->'toz') x where x->>'tur'='varliktan_aktarim' and not exists(select from jsonb_array_elements(public.e4_ekonomi_gecmis(c)->'toz') y where y->>'duzeltilen'=x->>'id');
+ begin perform public.e4_toz_duzelt(h,gen_random_uuid(),'insufficient');raise exception 'insufficient bypass';exception when others then if sqlerrm<>'yetersiz_rezerv' then raise;end if;end;
+ assert public.e4_toz(b)->>'rezerv'='10' and public.e4_toz(c)->>'rezerv'='2';
+ u:=gen_random_uuid();perform public.e4_toz_isle(u,b,5,'test','independent');
+ perform public.e4_toz_duzelt(u,gen_random_uuid(),'correct independent');
+ assert public.e4_toz(b)->>'rezerv'='10';
+end $$;
+reset role;
+rollback;

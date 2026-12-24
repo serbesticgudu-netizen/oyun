@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import PersonaImage from '@/components/persona/PersonaImage'
 import { HafizaPanel } from '@/components/E4Paket02'
+import { EkonomiPanel } from '@/components/E4Paket02C'
 
 import { useEffect, useState, useMemo, Suspense } from 'react'
 import { createClient } from '@/lib/supabase'
@@ -54,6 +55,7 @@ type Bag = {
 
 type EnvanterItem = {
   id: string
+  miktar?: number
   isim: string
   tip: 'maske' | 'dekor' | 'aksesuar' | 'run'
   aciklama: string
@@ -64,6 +66,9 @@ type EnvanterItem = {
 }
 type EnvanterSatiri = {
   id: string
+  miktar: number
+  kisisel_ad: string | null
+  kisisel_anlati: string | null
   takili_mi: boolean | null
   magaza_urunleri: {
     isim: string
@@ -182,7 +187,7 @@ export default function KisiselArsiv() {
       // YENİ SORGULAMA ( Left Join )
       const { data: envData, error: envHata } = await supabase
         .from('karakter_envanteri')
-        .select('id, takili_mi, urun_id, magaza_urunleri(id, isim, aciklama, esya_tipi, gorsel_url, model_url)')
+        .select('id, miktar, kisisel_ad, kisisel_anlati, takili_mi, urun_id, magaza_urunleri(id, isim, aciklama, esya_tipi, gorsel_url, model_url)')
         .eq('kullanici_id', user.id)
         .eq('e4_durum', 'sahipli')
         .overrideTypes<EnvanterSatiri[], { merge: false }>()
@@ -195,9 +200,10 @@ export default function KisiselArsiv() {
         const formatliEsyalar: EnvanterItem[] = envData
           .flatMap(e => e.magaza_urunleri ? [{
             id: e.id, 
-            isim: e.magaza_urunleri.isim,
+            isim: e.kisisel_ad || e.magaza_urunleri.isim,
+            miktar: e.miktar,
             tip: e.magaza_urunleri.esya_tipi, 
-            aciklama: e.magaza_urunleri.aciklama,
+            aciklama: e.kisisel_anlati || e.magaza_urunleri.aciklama,
             gorsel_url: e.magaza_urunleri.gorsel_url,
             is3D: !!e.magaza_urunleri.model_url, 
             modelType: e.magaza_urunleri.esya_tipi === 'maske' ? 'mask' : 'ring',
@@ -344,6 +350,8 @@ export default function KisiselArsiv() {
             <>
               {/* 1. SEKME: MİSTİK SANDIK */}
               {aktifTab === 'sandik' && (
+                <>
+                <EkonomiPanel />
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pb-8 animate-fade-in">
                   
                   {/* Ekipman Yuvaları */}
@@ -389,7 +397,7 @@ export default function KisiselArsiv() {
                               <span className="text-xl">
                                 {slot.data.tip === 'maske' ? '🎭' : slot.data.tip === 'dekor' ? '🖼' : '🔮'}
                               </span>
-                              <span className="text-[8px] text-white/60 mt-1 truncate max-w-full text-center px-1">{slot.data.isim}</span>
+                              <span className="text-[8px] text-white/60 mt-1 truncate max-w-full text-center px-1">{slot.data.isim}{(slot.data.miktar ?? 1)>1 && ` ×${slot.data.miktar}`}</span>
                             </div>
                           )}
                           {slot.type === 'empty' && <span className="text-white/5 text-[10px]">🔒</span>}
@@ -399,6 +407,7 @@ export default function KisiselArsiv() {
                   </div>
 
                 </div>
+                </>
               )}
 
               {/* 2. SEKME: GÖREV GÜNLÜĞÜ */}
@@ -661,6 +670,30 @@ export default function KisiselArsiv() {
               )}
 
               <p className="text-white/60 text-xs md:text-sm leading-relaxed">{seciliEsya.aciklama}</p>
+              <button className="border border-white/20 p-2 text-xs text-white" onClick={async()=>{
+                const alici=prompt('Alıcı hesap UUID')
+                if(!alici)return
+                const {data,error}=await createClient().rpc('e4_devir_baslat',{hedef:seciliEsya.id,alici})
+                if(error){alert(error.message);return}
+                if(confirm('Kişisel ad ve anlatı yeni sahibe aktarılsın mı?')){
+                  const sonuc=await createClient().rpc('e4_devir_anlati',{hedef:data,aktar:true})
+                  if(sonuc.error){alert(sonuc.error.message);return}
+                }
+                alert('Devir onayı bekliyor')
+              }}>Devret</button>
+              <button className="border border-white/20 p-2 text-xs text-white" onClick={async()=>{
+                const ad=prompt('Kişisel isim',seciliEsya.isim)
+                if(ad===null)return
+                const anlati=prompt('Kişisel anlatı',seciliEsya.aciklama)
+                if(anlati===null)return
+                const {error}=await createClient().rpc('e4_esya_kisisel',{hedef:seciliEsya.id,ad,anlati})
+                if(error)alert(error.message);else window.location.reload()
+              }}>Kişiselleştir</button>
+              {(['terk','yok'] as const).map(yeni=><button key={yeni} className="border border-white/20 p-2 text-xs text-white" onClick={async()=>{
+                if(!confirm(yeni==='terk'?'Eşyayı terk et?':'Eşyayı yok et?'))return
+                const {error}=await createClient().rpc('e4_esya_birak',{hedef:seciliEsya.id,yeni,anahtar:crypto.randomUUID()})
+                if(error)alert(error.message);else window.location.reload()
+              }}>{yeni==='terk'?'Terk et':'Yok et'}</button>)}
 
               <div className="flex gap-2 justify-end border-t border-white/10 pt-4">
                 <button

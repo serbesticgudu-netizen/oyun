@@ -201,6 +201,11 @@ export default function BulusmaDetayPage() {
             {b.kendi_basvuru_durumu==='reddedildi' && <><dt>Ret gerekçesi</dt><dd>{guncel.ret || 'Ret gerekçesi belirtilmemiş.'}</dd></>}
           </dl>{kabileli && secim?.aday && secim.kod!=="uygun" && <p>{katilimMesaji(secim.kod,kabileli)}</p>}{!guncel.kimlik && <Link className="theia-header-link" href="/giris">Giriş yap</Link>}
           {bildirim?.id === b.id && bildirim.kimlik === guncel.kimlik && <p role={bildirim.hata ? 'alert' : 'status'}>{bildirim.mesaj}</p>}
+          {b.ortam==='dijital' && b.kendi_katilim_durumu==='katildi' && guncel.kimlik && <TheiaButton onClick={async()=>{
+            const isteniyor=confirm('Çevrim içi deneyim Hafızana eklensin mi? İptal seçeneği mevcut tercihi kapatır.')
+            const {error}=await createClient().rpc('e4_bulusma_hafiza_tercih',{hedef:b.id,isteniyor})
+            alert(error?.message ?? 'Hafıza tercihi kaydedildi.')
+          }}>Hafıza tercihi</TheiaButton>}
           {basvurabilir && yedekAday && (
   <p role="status">
     {doluUyarisi}

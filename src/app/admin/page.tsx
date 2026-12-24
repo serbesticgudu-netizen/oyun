@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { personaDurumEtiketleri } from '@/lib/persona'
 import { TeslimYonetimi } from '@/components/HafizaTeslim'
 import { HafizaPanel, GorevPanel } from '@/components/E4Paket02'
+import { KaynakPanel, EkonomiPanel } from '@/components/E4Paket02C'
 
 type Kullanici = {
   id: string
@@ -74,6 +75,7 @@ type MagazaUrunu = {
   stok: number
   aktif: boolean
   sira: number
+  esya_sinifi?: 'standart' | 'ozel' | 'benzersiz' | null
 }
 
 type Siparis = {
@@ -282,12 +284,13 @@ export default function Admin() {
 
   async function siparisDurumGuncelle(id: string, yeniDurum: string) {
     const supabase = createClient()
-    const { data, error } = await supabase.from('siparisler').update({ durum: yeniDurum }).eq('id', id).select('id, durum').single()
+    const kanit = yeniDurum === 'onaylandi' ? prompt('Ödeme teyidi (varsa)') : null
+    const { data, error } = await supabase.rpc('e4_siparis_durum', { hedef: id, yeni: yeniDurum, kanit })
     if (error || !data) {
-      alert('Sipariş durumu güncellenemedi.')
+      alert(error?.message ?? 'Sipariş durumu güncellenemedi.')
       return
     }
-    setSiparisler(prev => prev.map(s => s.id === id ? { ...s, durum: data.durum } : s))
+    setSiparisler(prev => prev.map(s => s.id === id ? { ...s, durum: data } : s))
   }
 
   const inputClass = 'bg-black/30 border border-white/20 p-2 text-white/80 text-xs w-full focus:outline-none focus:border-white/40'
@@ -310,6 +313,8 @@ export default function Admin() {
             <h1 className="text-white text-xl md:text-2xl tracking-widest uppercase">Yönetim Paneli</h1>
             <TeslimYonetimi />
             <HafizaPanel admin />
+            <KaynakPanel />
+            <EkonomiPanel admin />
             <GorevPanel admin />
             <button className="text-sm text-white" onClick={async () => {
               const {data,error}=await createClient().rpc('e4_bulusma_aktar')
@@ -609,6 +614,10 @@ export default function Admin() {
                     </select>
                   </div>
                   <input value={editUrun.gorsel_url || ''} onChange={e => setEditUrun({ ...editUrun, gorsel_url: e.target.value })} placeholder="Görsel URL" className={inputClass} />
+                  <label className={labelClass}>Sandık teslim sınıfı</label>
+                  <select value={editUrun.esya_sinifi ?? ''} onChange={e=>setEditUrun({...editUrun,esya_sinifi:(e.target.value||null) as MagazaUrunu['esya_sinifi']})} className={inputClass}>
+                    <option value="">Sandığa teslim edilmez</option><option value="standart">Standart</option><option value="ozel">Özel</option><option value="benzersiz">Benzersiz</option>
+                  </select>
                   <div className="flex gap-2 justify-end">
                     <button onClick={() => setEditUrun(null)} className="border border-white/20 text-white/50 px-4 py-2 text-xs uppercase hover:bg-white/10">İptal</button>
                     <button onClick={urunKaydet} disabled={kayıtYapılıyor} className="border border-emerald-500/50 text-emerald-400/80 px-4 py-2 text-xs uppercase hover:bg-emerald-500/10 disabled:opacity-50">
