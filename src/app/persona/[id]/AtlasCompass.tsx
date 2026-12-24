@@ -236,6 +236,12 @@ export default function AtlasCompass({
       }
 
       if (saveError) {
+        if(saveError.message==='THEIA_EVOLUTION_REQUIRED'){
+          const {error}=await createClient().rpc('e4_evrim_atlas_sun',{hedef:id,beklenen:draft.revision,atlas:{pusula:draft.values.compass,pusula_paylas:draft.values.shared}})
+          if(error)setError(error.message)
+          else {savedDrafts.delete(id);setEditing(false);setDraft(null);setNotice('Pusula dönüşümü incelemeye sunuldu.');onSaved()}
+          return
+        }
         setError('Pusula kaydedilemedi.')
         return
       }

@@ -599,14 +599,14 @@ accessEpoch.current++
     try {
       const result = await commitRitual(draft, accountId)
       if (epoch !== accessEpoch.current) return
-      if (result.status === 'saved' || result.status === 'unchanged') {
+      if (result.status === 'saved' || result.status === 'unchanged' || result.status === 'pending') {
         setDraft(null)
         setAvailableDraft(null)
         setRemember(false)
         setOwner({ ...owner, revizyon: result.revision })
         const deleted = deleteRitualDraft(accountId, draft.personaId)
         setNotice(deleted ? '' : 'Kayıt tamamlandı ancak yerel taslak silinemedi. Tarayıcıdaki taslağı ayrıca temizle.')
-        setCompleted(result.status === 'saved' ? 'Kimliğin Atlasına aktarıldı.' : 'Kimliğin zaten güncel. Yeni revizyon oluşturulmadı.')
+        setCompleted(result.status === 'pending' ? 'Dönüşüm incelemeye sunuldu. Etkin Atlas korunuyor.' : result.status === 'saved' ? 'Kimliğin Atlasına aktarıldı.' : 'Kimliğin zaten güncel. Yeni revizyon oluşturulmadı.')
       } else {
         setError(result.message)
         setDraft(current => current ? { ...current, approval: { archetypes: false, elements: false, compass: false, seal: false } } : current)

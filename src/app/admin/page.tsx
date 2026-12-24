@@ -11,6 +11,7 @@ import { personaDurumEtiketleri } from '@/lib/persona'
 import { TeslimYonetimi } from '@/components/HafizaTeslim'
 import { HafizaPanel, GorevPanel } from '@/components/E4Paket02'
 import { KaynakPanel, EkonomiPanel } from '@/components/E4Paket02C'
+import { KozmikBagPanel, EvrimPanel, PortreGecmisPanel } from '@/components/E4Paket03'
 
 type Kullanici = {
   id: string
@@ -202,9 +203,12 @@ export default function Admin() {
   async function personaPortresiGuncelle(field: PortraitField, path: string | null) {
     if (!seciliKarakter) return
     const id = seciliKarakter.id
-    const { data, error } = await createClient().from('karakterler').update({ [field]: path })
-      .eq('id', id).select(field).single()
-    if (error || !data) throw new Error('Portre referansı kaydedilemedi.')
+    const client=createClient()
+    const { data, error } = await client.rpc('e4_portre_aday',{hedef:id,alan:field,yol:path})
+    if(error||!data)throw new Error(error?.message??'Portre adayı kaydedilemedi.')
+    if(!confirm('Aday portreyi etkin portre olarak onayla?'))throw new Error('Aday kaydedildi. Etkin portre korunuyor.')
+    const sonuc=await client.rpc('e4_portre_karar',{hedef:data,onay:true})
+    if(sonuc.error)throw new Error(sonuc.error.message)
     setKarakterler(prev => prev.map(k => k.id === id ? { ...k, [field]: path } : k))
     setSeciliKarakter(prev => prev?.id === id ? { ...prev, [field]: path } : prev)
   }
@@ -315,6 +319,8 @@ export default function Admin() {
             <HafizaPanel admin />
             <KaynakPanel />
             <EkonomiPanel admin />
+            <KozmikBagPanel admin />
+            <EvrimPanel admin />
             <GorevPanel admin />
             <button className="text-sm text-white" onClick={async () => {
               const {data,error}=await createClient().rpc('e4_bulusma_aktar')
@@ -411,6 +417,7 @@ export default function Admin() {
                     <p className="text-amber-300 text-sm">Personayı onaylamak için karakter adı gerekli.</p>
                   )}
                   {seciliKarakter.yeniden_inceleme_istendi && <p className="text-amber-300 text-sm">Oyuncu yeniden inceleme istedi.</p>}
+                  <PortreGecmisPanel persona={seciliKarakter.id} admin />
 
                   <div className="grid gap-3">
                     {(Object.keys(portraitFields) as PortraitField[]).map(field => (

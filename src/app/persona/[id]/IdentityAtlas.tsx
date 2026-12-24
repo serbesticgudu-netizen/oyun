@@ -13,7 +13,7 @@ import AtlasCompass from './AtlasCompass'
 import CompassOverview from './CompassOverview'
 import AtlasSeal from './AtlasSeal'
 import AtlasEvolution from './AtlasEvolution'
-import AtlasChronicle from './AtlasChronicle'
+import { EvrimPanel, PortreGecmisPanel } from '@/components/E4Paket03'
 import SealOverview from './SealOverview'
 import { AtlasGallery, AtlasPanel } from './AtlasGalleries'
 import { createClient } from '@/lib/supabase'
@@ -288,6 +288,8 @@ export default function IdentityAtlas({ id }: { id: string | null }) {
             </AtlasPanel>}
 {section === 'evrim' && (
   <AtlasPanel title="Kimlik Evrimi" icon="arsiv">
+    <EvrimPanel persona={atlas.persona_id} sahip={atlas.sahip} />
+    {atlas.sahip&&<PortreGecmisPanel persona={atlas.persona_id}/>}
     {atlas.sahip && (
       <AtlasEvolution
         key={`${atlas.persona_id}:${request}`}
@@ -295,13 +297,7 @@ export default function IdentityAtlas({ id }: { id: string | null }) {
       />
     )}
 
-<AtlasChronicle
-  key={`${atlas.persona_id}:${request}:${atlas.sahip}`}
-  id={atlas.persona_id}
-  owner={atlas.sahip}
-  expectedAccount={accountId}
-  onDirtyChange={onDirty}
-/>
+<p className="text-sm">Kimlik Kroniklerine Varlık Arşivi’nin Hafıza bölümünden erişebilirsin.</p>
   </AtlasPanel>
 )}
           </div>

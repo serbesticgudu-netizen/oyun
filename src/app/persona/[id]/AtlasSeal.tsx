@@ -409,6 +409,14 @@ export default function AtlasSeal({
       }
 
       if (saveError) {
+        if(saveError.message==='THEIA_EVOLUTION_REQUIRED'){
+          const {error}=await createClient().rpc('e4_evrim_atlas_sun',{hedef:id,beklenen:submitted.revision,atlas:{muhur:submitted.values.seal,muhur_paylas:submitted.values.seal!==null&&submitted.values.shared}})
+          if(mounted.current){
+            if(error)setError(error.message)
+            else {savedDrafts.delete(draftKey);setEditing(false);setDraft(null);setNotice('Mühür dönüşümü incelemeye sunuldu.');onSaved()}
+          }
+          return
+        }
         if (mounted.current) {
           setError('Mühür kaydedilemedi.')
         }

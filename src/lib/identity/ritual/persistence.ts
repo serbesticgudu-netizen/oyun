@@ -58,6 +58,10 @@ export type RitualCommitPayload = {
 
 export type RitualCommitResult =
   | {
+      status: 'pending'
+      revision: number
+    }
+  | {
       status: 'saved'
       revision: number
     }
@@ -241,6 +245,16 @@ export async function commitRitual(
 
 
     if (error) {
+      if(error.message==='THEIA_EVOLUTION_REQUIRED'){
+        const atlas={
+          ...(payload.secilen_arketipler?{arketipler:payload.secilen_arketipler,arketip_paylas:[false,false,false]}:{}),
+          ...(payload.secilen_unsurlar?{unsurlar:payload.secilen_unsurlar,unsur_paylas:false}:{}),
+          ...(payload.secilen_pusula?{pusula:payload.secilen_pusula,pusula_paylas:false}:{})
+        }
+        const pending=await supabase.rpc('e4_evrim_atlas_sun',{hedef:payload.hedef,beklenen:payload.beklenen,atlas})
+        if(pending.error)return {status:'error',message:pending.error.message}
+        return {status:'pending',revision:payload.beklenen}
+      }
 
       switch (error.code) {
 

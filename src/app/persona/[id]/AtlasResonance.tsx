@@ -143,6 +143,10 @@ export default function AtlasResonance({ id, section, onDirty, onSaved }: { id: 
       if (error?.code === 'PT409') {
         setConflict(true)
         setError('Atlas başka bir oturumda güncellendi. Taslağın korunuyor.')
+      } else if (error?.message==='THEIA_EVOLUTION_REQUIRED') {
+        const {error: pending}=await createClient().rpc('e4_evrim_atlas_sun',{hedef:id,beklenen:draft.revision,atlas:{arketipler:v.roles,arketip_paylas:v.sharedRoles,unsurlar:v.elements,unsur_paylas:v.shareElements}})
+        if(pending)setError(pending.message)
+        else {savedDrafts.delete(key);setEditing(false);onSaved();setData(await readIdentity(id));setNotice('Dönüşüm incelemeye sunuldu.')}
       } else if (error) {
         setError('Seçimler kaydedilemedi. Alanları kontrol edip tekrar dene.')
       } else {

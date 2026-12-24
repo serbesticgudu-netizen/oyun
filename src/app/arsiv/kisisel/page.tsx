@@ -4,6 +4,7 @@ import Image from 'next/image'
 import PersonaImage from '@/components/persona/PersonaImage'
 import { HafizaPanel } from '@/components/E4Paket02'
 import { EkonomiPanel } from '@/components/E4Paket02C'
+import { KozmikBagPanel } from '@/components/E4Paket03'
 
 import { useEffect, useState, useMemo, Suspense } from 'react'
 import { createClient } from '@/lib/supabase'
@@ -126,15 +127,10 @@ export default function KisiselArsiv() {
   const [aktifGorevler, setAktifGorevler] = useState<Gorev[]>([])
   const [tamamlananGorevler, setTamamlananGorevler] = useState<Gorev[]>([])
   const [profil, setProfil] = useState<Profil | null>(null)
-  const [aktifKabileUyeleri, setAktifKabileUyeleri] = useState<{ id: string; karakter_adi: string; kimlik_portresi_url: string | null }[]>([])
-  const [personaId, setPersonaId] = useState<string | null>(null)
   const [envanterEsyalari, setEnvanterEsyalari] = useState<EnvanterItem[]>([])
   
   // Bağ Durumları
   const [baglar, setBaglar] = useState<Bag[]>([])
-  const [hedefPersonaId, setHedefPersonaId] = useState('')
-  const [yeniBagTipi, setYeniBagTipi] = useState<'muttefik' | 'ikiz_ruh' | 'koruyucu' | 'es' | 'dusman'>('muttefik')
-  const [bagGonderiliyor, setBagGonderiyor] = useState(false)
   
   const [acikGorevId, setAcikGorevId] = useState<string | null>(null)
   const [seciliEsya, setSeciliEsya] = useState<EnvanterItem | null>(null)
@@ -221,15 +217,6 @@ export default function KisiselArsiv() {
         if (takiliAksesuarObj) setTakiliAksesuar(takiliAksesuarObj)
       }
 
-      // 4. BAĞ KURMA LİSTESİ İÇİN AKTİF ÜYELERİ ÇEK
-      const [{ data: kendiPersonasi }, { data: uyeler }] = await Promise.all([
-        supabase.from('karakterler').select('id').eq('kullanici_id', user.id).maybeSingle(),
-        supabase.from('karakterler').select('id, karakter_adi, kimlik_portresi_url')
-          .eq('durum', 'tamamlandi').neq('kullanici_id', user.id).order('karakter_adi'),
-      ])
-      setPersonaId(kendiPersonasi?.id ?? null)
-      setAktifKabileUyeleri((uyeler ?? []).filter(uye => uye.karakter_adi?.trim()))
-
       // 5. Görevleri çek
       const { data: gorevlerData } = await supabase.from('gecit_noktalari').select('id, isim, mitolojik_gecmis, simge').eq('tip', 'gorev')
       const { data: kabullerData } = await supabase.from('gorev_kabulleri').select('gorev_id, durum').eq('kullanici_id', user.id)
@@ -245,36 +232,6 @@ export default function KisiselArsiv() {
     }
     yukle()
   }, [supabase])
-
-  async function bagTalebiGonder() {
-    if (!hedefPersonaId || !personaId || hedefPersonaId === personaId || bagGonderiliyor) return
-    const hedef = aktifKabileUyeleri.find(uye => uye.id === hedefPersonaId)
-    if (!hedef) return
-    setBagGonderiyor(true)
-    try {
-      const { data, error } = await supabase.from('karakter_baglari').insert({
-        gonderen_persona_id: personaId,
-        alici_persona_id: hedef.id,
-        bag_tipi: yeniBagTipi,
-      }).select().single()
-
-      if (error || !data) {
-        alert(error?.code === '23505' ? 'Bu persona ile aynı türde açık bir bağ zaten var.' : 'Bağ talebi gönderilemedi.')
-      } else {
-        setBaglar(prev => [...prev, { ...(data as Bag), diger_karakter_adi: hedef.karakter_adi, diger_kimlik_portresi: hedef.kimlik_portresi_url }])
-        setHedefPersonaId('')
-      }
-    } finally {
-      setBagGonderiyor(false)
-    }
-  }
-
-  async function bagDurumuGuncelle(bagId: string, yeniDurum: 'onaylandi' | 'reddedildi' | 'iptal_edildi') {
-    const { data, error } = await supabase.from('karakter_baglari').update({ durum: yeniDurum })
-      .eq('id', bagId).eq('durum', 'beklemede').select('durum').single()
-    if (error || !data) alert('Bağ talebi güncellenemedi. Durum değişmiş olabilir.')
-    else setBaglar(prev => prev.map(b => b.id === bagId ? { ...b, durum: data.durum } : b))
-  }
 
   const envanterSlotlari = useMemo(() => {
     const slots: EnvanterSlot[] = Array.from({ length: Math.max(12, envanterEsyalari.length) }).map(() => ({ type: 'empty', data: null }))
@@ -483,45 +440,8 @@ export default function KisiselArsiv() {
               {/* 3. SEKME: KOZMİK BAĞLAR */}
               {aktifTab === 'baglar' && (
                 <div className="flex flex-col gap-5 pb-8 animate-fade-in">
-                  <div className="border border-violet-500/15 bg-violet-500/5 p-4 rounded-md flex flex-col gap-3">
-                    <span className="text-violet-400/50 text-[9px] tracking-widest uppercase">Mistik Bağ Ayini Başlat</span>
-                    <div className="flex flex-col md:flex-row gap-2">
-                      <select
-                        value={hedefPersonaId}
-                        onChange={e => setHedefPersonaId(e.target.value)}
-                        className="flex-1 bg-black/50 border border-white/10 px-3 py-2 text-white/70 text-xs rounded focus:outline-none focus:border-violet-500/40"
-                      >
-                        <option value="">Bağ kurmak istediğin karakteri seç...</option>
-                        {aktifKabileUyeleri.map(uye => (
-                          <option key={uye.id} value={uye.id} className="bg-black text-white">
-                            {uye.karakter_adi}{aktifKabileUyeleri.some(diger => diger.id !== uye.id && diger.karakter_adi === uye.karakter_adi) ? ` · ${uye.id}` : ''}
-                          </option>
-                        ))}
-                      </select>
-
-                      <select 
-                        value={yeniBagTipi} 
-                        onChange={e => setYeniBagTipi(e.target.value as Bag['bag_tipi'])}
-                        className="bg-black/80 border border-white/10 px-3 py-2 text-white/70 text-xs rounded focus:outline-none focus:border-violet-500/40 shrink-0"
-                      >
-                        <option value="muttefik">Müttefik</option>
-                        <option value="es">Eş</option>
-                        <option value="ikiz_ruh">İkiz Ruh</option>
-                        <option value="koruyucu">Koruyucu</option>
-                        <option value="dusman">Düşman</option>
-                      </select>
-
-                      <button 
-                        onClick={bagTalebiGonder}
-                        disabled={bagGonderiliyor || !personaId || !hedefPersonaId}
-                        className="border border-violet-500/30 text-violet-300 px-5 py-2 text-xs uppercase hover:bg-violet-500/10 rounded transition-all shrink-0"
-                      >
-                        {bagGonderiliyor ? "..." : "Bağ Kur"}
-                      </button>
-                    </div>
-                  </div>
-
-                  <span className="text-violet-400/40 text-[9px] tracking-widest uppercase">Mühürlenmiş Bağların</span>
+                  <KozmikBagPanel />
+<span className="text-violet-400/40 text-[9px] tracking-widest uppercase">Önceki bağ kayıtları</span>
                   {baglar.length === 0 && <p className="border border-dashed border-white/5 p-8 rounded text-center text-white/20 text-xs">Henüz kurulmuş bir kozmik bağ yok.</p>}
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -565,14 +485,13 @@ export default function KisiselArsiv() {
                           <div className="shrink-0">
                             {durum === 'beklemede' && benimleMiKuruldu ? (
                               <div className="flex gap-1.5">
-                                <button onClick={() => bagDurumuGuncelle(bag.id, 'onaylandi')} className="border border-emerald-500/40 text-emerald-400 px-2.5 py-1 text-[9px] uppercase hover:bg-emerald-500/10 transition-colors">Onayla</button>
-                                <button onClick={() => bagDurumuGuncelle(bag.id, 'reddedildi')} className="border border-rose-500/40 text-rose-400 px-2.5 py-1 text-[9px] uppercase hover:bg-rose-500/10 transition-colors">Reddet</button>
+                                <span className="text-white/60 text-xs">Eski talep</span>
                               </div>
                             ) : durum === 'beklemede' ? (
-                              <button onClick={() => bagDurumuGuncelle(bag.id, 'iptal_edildi')} className="border border-white/20 text-white/60 px-2.5 py-1 text-[9px] uppercase hover:bg-white/10">İptal Et</button>
+                              <span className="text-white/60 text-xs">Eski talep</span>
                             ) : (
                               <span className="text-white/20 text-[8px] tracking-widest uppercase border border-white/5 px-2 py-1 rounded bg-black/20">
-                                {durum === 'onaylandi' ? 'MÜHÜRLENDİ ✓' : durum === 'reddedildi' ? 'REDDEDİLDİ' : 'İPTAL EDİLDİ'}
+                                {durum === 'onaylandi' ? 'ÖNCEKİ ONAY' : durum === 'reddedildi' ? 'REDDEDİLDİ' : 'İPTAL EDİLDİ'}
                               </span>
                             )}
                           </div>

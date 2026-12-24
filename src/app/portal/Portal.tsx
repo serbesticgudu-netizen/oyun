@@ -13,6 +13,7 @@ import { TheiaButton, TheiaEmptyState, TheiaStatusBadge } from '@/components/ui/
 import { TheiaIcon, TheiaPanel } from '@/components/ui/TheiaPanel'
 import { PortalHeader, PortalPersonalNavigation } from '@/components/portal/PortalNavigation'
 import { HafizaBildirimleri } from '@/components/HafizaTeslim'
+import { KozmikBagPanel } from '@/components/E4Paket03'
 import PortalStoryTabs, { portalStoryLabels, type PortalPanel } from '@/components/portal/PortalStoryTabs'
 
 import { ayFaziniHesapla, AyFazi } from '@/lib/ay'
@@ -317,6 +318,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
             {karakter && <p className="theia-identity-status"><TheiaStatusBadge>{personaDurumEtiketleri[karakter.durum as PersonaDurumu] ?? 'İnceleme bekliyor'}</TheiaStatusBadge></p>}
           </div>
           <PortalPersonalNavigation visitor={ziyaret} admin={profil?.is_admin} personaId={karakter?.id} />
+          {karakter?.id && <KozmikBagPanel key={karakter.id} persona={karakter.id}/>}
           {bilinenKazanim !== null && <p className="text-xs text-amber-200">Bilinen toplam Yıldız Tozu kazanımı {bilinenKazanim}</p>}
           {!ziyaret && <HafizaBildirimleri key={karakter?.id} />}
           {ayFazi && <p className="theia-moon"><span aria-hidden="true">{ayFazi.sembol}</span> {ayFazi.isim}</p>}

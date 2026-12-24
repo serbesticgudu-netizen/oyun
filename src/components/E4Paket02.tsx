@@ -13,6 +13,7 @@ export function HafizaPanel({ admin=false }: {admin?:boolean}) {
  const [personalar,setPersonalar]=useState<{id:string;karakter_adi:string}[]>([])
  const [hedefPersona,setHedefPersona]=useState('')
  const [izler,setIzler]=useState<{id:string;baslik:string;aile:string;olay_at:string}[]>([])
+ const [kronikler,setKronikler]=useState<{id:string;baslik:string;anlati:string;olay_tarihi:string}[]>([])
  const [secili,setSecili]=useState<string[]>([])
  const [detay,setDetay]=useState<Record<string,unknown>>({})
  async function load(){
@@ -22,11 +23,12 @@ export function HafizaPanel({ admin=false }: {admin?:boolean}) {
    const [r,t,p,k]=await Promise.all([c.rpc('e4_itiraz_liste'),c.rpc('e4_etiketler'),c.from('karakterler').select('id,karakter_adi').eq('durum','tamamlandi'),c.rpc('e4_kimlik')])
    setItiraz(r.data??[]);setEtiketler(t.data??[]);setPersonalar(p.data??[])
    const persona=hedefPersona||k.data?.persona
-   if(persona){const i=await c.rpc('e4_hafiza',{hedef_persona:persona});setIzler(i.data??[])}
+   if(persona){const [i,kr]=await Promise.all([c.rpc('e4_hafiza',{hedef_persona:persona}),c.rpc('persona_kronik_oku',{hedef:persona})]);setIzler(i.data??[]);setKronikler(kr.data??[])}
  }
  async function call(name:string,args:Record<string,unknown>){const {error}=await createClient().rpc(name,args);if(error){setMessage(error.message);return}await load()}
  return <details className="border border-white/15 p-3 text-white/80" onToggle={e=>{if(e.currentTarget.open)void load()}}>
  <summary>Kişisel Anılar {admin?'· İnceleme':''}</summary>
+ {kronikler.length>0&&<details className="my-2"><summary>Önceki Kimlik Kronikleri</summary>{kronikler.map(k=><article key={k.id} className="my-2"><h3>{k.baslik}</h3><p>{k.olay_tarihi}</p><p className="whitespace-pre-wrap">{k.anlati}</p></article>)}</details>}
  <div className="flex gap-2 my-2"><select aria-label="İncelenecek persona" className="bg-black" value={hedefPersona} onChange={e=>setHedefPersona(e.target.value)}><option value="">Kendi arşivim / yönetim</option>{personalar.map(p=><option key={p.id} value={p.id}>{p.karakter_adi}</option>)}</select><button className={button} onClick={()=>load()}>Arşivi göster</button></div>
  {izler.map(i=><p key={i.id}>{i.aile} · {i.baslik} · {new Date(i.olay_at).toLocaleDateString('tr-TR')} <button className={button} onClick={()=>{navigator.clipboard.writeText(i.id).catch(()=>setMessage(i.id))}}>İz kimliğini kopyala</button>{!admin&&!hedefPersona&&<button className={button} onClick={()=>{const metin=prompt('Kişisel anlatı');if(metin)void call('e4_anlati_yaz',{tur:'yorum',metin,tarih:i.olay_at,iz:i.id})}}>Anlatı ekle</button>}</p>)}
  {!admin&&!hedefPersona&&<fieldset className="my-2"><legend>Seçili paylaşım için varlıklar</legend><select multiple className="bg-black w-full" value={secili} onChange={e=>setSecili(Array.from(e.target.selectedOptions,o=>o.value))}>{personalar.map(p=><option key={p.id} value={p.id}>{p.karakter_adi}</option>)}</select></fieldset>}

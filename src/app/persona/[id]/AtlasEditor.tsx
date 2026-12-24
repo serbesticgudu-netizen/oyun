@@ -73,7 +73,15 @@ export default function AtlasEditor({ atlas, onSaved, onCancel, onDirty }: {
         paylas_unvan: shared(values, fields[0]), paylas_soz: shared(values, fields[1]),
         paylas_betimleme: shared(values, fields[2]),
       })
-      if (!error) {
+      if (error?.message === 'THEIA_EVOLUTION_REQUIRED') {
+        const { error: pending } = await createClient().rpc('e4_evrim_atlas_sun', {
+          hedef: atlas.persona_id, beklenen: draft.revision,
+          atlas: { kisisel_unvan: values.kisisel_unvan || null, varolus_sozu: values.varolus_sozu || null,
+            fiziksel_betimleme: values.fiziksel_betimleme || null, unvan_paylas: shared(values, fields[0]), soz_paylas: shared(values, fields[1]), betimleme_paylas: shared(values, fields[2]) },
+        })
+        if (pending) setError(pending.message)
+        else { drafts.delete(atlas.persona_id); setMessage('Dönüşüm incelemeye sunuldu. Etkin Atlas korunuyor.'); onSaved() }
+      } else if (!error) {
         drafts.delete(atlas.persona_id)
         onSaved()
       } else if (error.code === 'PT409') {
