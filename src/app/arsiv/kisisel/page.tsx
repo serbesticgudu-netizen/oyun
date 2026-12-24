@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import PersonaImage from '@/components/persona/PersonaImage'
+import { HafizaPanel } from '@/components/E4Paket02'
 
 import { useEffect, useState, useMemo, Suspense } from 'react'
 import { createClient } from '@/lib/supabase'
@@ -183,6 +184,7 @@ export default function KisiselArsiv() {
         .from('karakter_envanteri')
         .select('id, takili_mi, urun_id, magaza_urunleri(id, isim, aciklama, esya_tipi, gorsel_url, model_url)')
         .eq('kullanici_id', user.id)
+        .eq('e4_durum', 'sahipli')
         .overrideTypes<EnvanterSatiri[], { merge: false }>()
 
       if (envHata) {
@@ -269,11 +271,9 @@ export default function KisiselArsiv() {
   }
 
   const envanterSlotlari = useMemo(() => {
-    const slots: EnvanterSlot[] = Array.from({ length: 12 }).map(() => ({ type: 'empty', data: null }))
+    const slots: EnvanterSlot[] = Array.from({ length: Math.max(12, envanterEsyalari.length) }).map(() => ({ type: 'empty', data: null }))
     envanterEsyalari.forEach((item, index) => {
-      if (index < 12) {
-        slots[index] = { type: 'item', data: item }
-      }
+      slots[index] = { type: 'item', data: item }
     })
     return slots
   }, [envanterEsyalari])
@@ -404,6 +404,7 @@ export default function KisiselArsiv() {
               {/* 2. SEKME: GÖREV GÜNLÜĞÜ */}
               {aktifTab === 'gorevler' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-8 animate-fade-in">
+                  <Link href="/gorevler" className="md:col-span-2 text-cyan-300 underline">Tüm Görevler</Link>
                   <div className="flex flex-col gap-2">
                     <span className="text-cyan-400/40 text-[10px] tracking-widest uppercase">Aktif Görevler</span>
                     {aktifGorevler.length > 0 ? (
@@ -576,6 +577,7 @@ export default function KisiselArsiv() {
               {/* 4. SEKME: HAFIZA AKIŞI */}
               {aktifTab === 'hafiza' && (
                 <div className="flex flex-col gap-4 pb-8 animate-fade-in">
+                  <HafizaPanel />
                   <p className="text-white/60 text-xs">Bu geçmişi sen ve yönetim panelinden yetkili yöneticiler görebilir.</p>
                   {arsivHatasi ? (
                     <p role="alert" className="text-white/70 text-xs">
@@ -661,6 +663,16 @@ export default function KisiselArsiv() {
               <p className="text-white/60 text-xs md:text-sm leading-relaxed">{seciliEsya.aciklama}</p>
 
               <div className="flex gap-2 justify-end border-t border-white/10 pt-4">
+                <button
+                  onClick={async () => {
+                    const {error}=await createClient().rpc('esya_kusan',{esya:seciliEsya.id,tak:false})
+                    if(error){alert(error.message);return}
+                    if(takiliMaske?.id===seciliEsya.id)setTakiliMaske(null)
+                    if(takiliDekor?.id===seciliEsya.id)setTakiliDekor(null)
+                    if(takiliAksesuar?.id===seciliEsya.id)setTakiliAksesuar(null)
+                    setSeciliEsya(null)
+                  }}
+                  className="border border-white/20 p-2 text-white text-xs">Çıkar</button>
                 <button 
                   onClick={async () => {
                     const supabase = createClient()

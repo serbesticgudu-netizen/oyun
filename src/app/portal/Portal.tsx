@@ -99,6 +99,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
 
   const [muhurler, setMuhurler] = useState<Bag[]>([])
   const [takiliMaske, setTakiliMaske] = useState<EnvanterItem | null>(null)
+  const [bilinenKazanim, setBilinenKazanim] = useState<number | null>(null)
   const [takiliAksesuar, setTakiliAksesuar] = useState<EnvanterItem | null>(null)
   const [seciliEsya, setSeciliEsya] = useState<EnvanterItem | null>(null)
 
@@ -159,6 +160,8 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
         setKarakter(k)
       }
       setAyFazi(ayFaziniHesapla())
+      const { data: toz } = await supabase.rpc('e4_toz', { hedef: hedefId })
+      setBilinenKazanim(typeof toz?.bilinen_kazanim === 'number' ? toz.bilinen_kazanim : null)
 
       const { data: baglarData } = await supabase
         .from('karakter_baglari')
@@ -314,6 +317,7 @@ export default function Portal({ profilAdi, profilId }: { profilAdi?: string; pr
             {karakter && <p className="theia-identity-status"><TheiaStatusBadge>{personaDurumEtiketleri[karakter.durum as PersonaDurumu] ?? 'İnceleme bekliyor'}</TheiaStatusBadge></p>}
           </div>
           <PortalPersonalNavigation visitor={ziyaret} admin={profil?.is_admin} personaId={karakter?.id} />
+          {bilinenKazanim !== null && <p className="text-xs text-amber-200">Bilinen toplam Yıldız Tozu kazanımı {bilinenKazanim}</p>}
           {!ziyaret && <HafizaBildirimleri key={karakter?.id} />}
           {ayFazi && <p className="theia-moon"><span aria-hidden="true">{ayFazi.sembol}</span> {ayFazi.isim}</p>}
           <span className="theia-rail-fresco" aria-hidden="true" />

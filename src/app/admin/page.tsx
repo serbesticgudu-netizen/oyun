@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { personaDurumEtiketleri } from '@/lib/persona'
 import { TeslimYonetimi } from '@/components/HafizaTeslim'
+import { HafizaPanel, GorevPanel } from '@/components/E4Paket02'
 
 type Kullanici = {
   id: string
@@ -308,6 +309,12 @@ export default function Admin() {
             <p className="text-white/20 text-xs tracking-[0.4em] uppercase">Theia Kabilesi</p>
             <h1 className="text-white text-xl md:text-2xl tracking-widest uppercase">Yönetim Paneli</h1>
             <TeslimYonetimi />
+            <HafizaPanel admin />
+            <GorevPanel admin />
+            <button className="text-sm text-white" onClick={async () => {
+              const {data,error}=await createClient().rpc('e4_bulusma_aktar')
+              alert(error?.message ?? (data + ' buluşma kaynağı işlendi.'))
+            }}>Buluşma Hafıza kayıtlarını işle</button>
           </div>
           <div className="flex items-center gap-4">
             <span className="text-white/20 text-xs hidden md:block">{kullanicilar.length} kullanıcı · {karakterler.length} karakter</span>

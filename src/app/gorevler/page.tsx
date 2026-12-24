@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import Link from 'next/link'
+import { GorevPanel } from '@/components/E4Paket02'
 
 type Gorev = {
   id: string
@@ -192,6 +193,7 @@ export default function Gorevler() {
         style={{ background: 'linear-gradient(90deg, transparent, rgba(34,211,238,0.6), transparent)' }} />
 
       <div className="relative z-10 max-w-6xl mx-auto px-8 py-16 flex flex-col gap-12">
+        <GorevPanel />
 
         {/* Başlık */}
         <div className="flex items-end justify-between">
